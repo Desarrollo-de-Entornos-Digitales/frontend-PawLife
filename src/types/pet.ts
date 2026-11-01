@@ -1,0 +1,44 @@
+/**
+ * Tipos de mascotas. Reflejan la entidad `pets` del backend.
+ *
+ * Ojo: las fechas viajan como texto ISO en el JSON (no como Date), porque
+ * JSON no tiene tipo fecha. Si necesitas un Date, conviértelo con new Date(...).
+ */
+
+import type { User } from './auth';
+
+export type PetSpecies = 'dog' | 'cat' | 'bird' | 'rabbit' | 'other';
+export type PetSex = 'male' | 'female';
+
+export interface Pet {
+  id: number;
+  name: string;
+  species: PetSpecies;
+  breed: string | null;
+  sex: PetSex | null;
+  birthDate: string | null; // fecha ISO, p. ej. '2021-05-14'
+  active: boolean;
+  owner: User;
+  photos: Photo[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Foto asociada a una mascota (el backend las sirve bajo /uploads). */
+export interface Photo {
+  id: number;
+  filename: string;
+  url: string;
+}
+
+/**
+ * Filtros de GET /pets que ya acepta el backend hoy.
+ * La paginación (page, limit) se agrega aparte; ver types/api.ts.
+ */
+export interface PetFilters {
+  name?: string;
+  species?: PetSpecies;
+  sex?: PetSex;
+  ownerId?: number;
+  active?: boolean;
+}

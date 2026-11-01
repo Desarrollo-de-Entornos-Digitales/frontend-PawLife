@@ -1,0 +1,89 @@
+# PawLife — Frontend
+
+Frontend en **Next.js (App Router) + TypeScript** que consume la API REST de
+PawLife (NestJS). Corte 3 de Desarrollo de Entornos Digitales Web.
+
+- Backend: https://github.com/Desarrollo-de-Entornos-Digitales/backend-PawLife-260
+
+## Requisitos
+
+- Node.js 22 (ver `.nvmrc`)
+- El backend corriendo (local o en Railway)
+
+## Configuración local (Git Bash)
+
+```bash
+# 1. Clonar e instalar
+git clone https://github.com/Desarrollo-de-Entornos-Digitales/frontend-PawLife-260.git
+cd frontend-PawLife-260
+npm install
+
+# 2. Variables de entorno: copiar el ejemplo y ajustar la URL del backend
+cp .env.example .env.local
+
+# 3. Levantar en desarrollo (http://localhost:3001)
+npm run dev
+```
+
+El frontend corre en el puerto **3001** para no chocar con el backend, que
+usa el **3000**. Si cambias el puerto del backend, ajusta `NEXT_PUBLIC_API_URL`.
+
+## Variables de entorno
+
+| Variable              | Descripción                                   | Ejemplo local              | Producción                         |
+| --------------------- | --------------------------------------------- | -------------------------- | ---------------------------------- |
+| `NEXT_PUBLIC_API_URL` | URL base del backend. El prefijo `NEXT_PUBLIC_` es obligatorio para que llegue al navegador. | `http://localhost:3000`    | `https://<app>.up.railway.app`     |
+
+## Estructura de carpetas
+
+```
+src/
+  app/              Rutas (App Router), layout raíz y página de inicio
+  components/
+    ui/             Componentes genéricos (Button, Card, Badge, Avatar, Modal, Skeleton)
+    layout/         Navbar, UserMenu
+    pets/           Feed y detalle de mascota
+    vaccines/       Vacunas
+    appointments/   Citas
+  hooks/            Hooks reutilizables (useAuth, usePets, useDebounce, ...)
+  services/         Llamadas a la API por dominio (auth.service, pets.service, ...)
+  lib/              Infraestructura: api.ts (cliente HTTP), session.ts, config.ts
+  styles/           Tokens y estilos del sistema de diseño
+  types/            Tipos del contrato con el backend
+```
+
+Los componentes de `components/ui` no llevan lógica de negocio: reciben todo
+por props (ver `src/components/types.ts`).
+
+## Contrato con el backend
+
+- Toda respuesta exitosa viene como `{ status: 'ok', data }`; `src/lib/api.ts`
+  desenvuelve `data` automáticamente.
+- El login (`POST /auth/login`) devuelve `access_token` y `user`. El token se
+  guarda en `localStorage` y viaja en cada petición como
+  `Authorization: Bearer <token>`.
+- El JWT trae `permissions` (arreglo de nombres), que define qué puede hacer
+  el usuario. Roles del sistema: `veterinarian` y `owner`.
+
+## Scripts
+
+| Comando         | Qué hace                                  |
+| --------------- | ----------------------------------------- |
+| `npm run dev`   | Desarrollo en http://localhost:3001       |
+| `npm run build` | Build de producción                       |
+| `npm start`     | Sirve el build                            |
+| `npm run lint`  | ESLint                                     |
+
+## Despliegue
+
+- **Frontend (Vercel):** _pendiente — agregar enlace de producción._
+- **Backend (Railway):** _pendiente — agregar enlace._
+- **Figma:** _pendiente — agregar enlace al prototipo._
+
+## Documentación técnica
+
+<!-- Cada responsable completa su sección (ver reparto). -->
+
+- **Autenticación y autorización:** _pendiente (Sofía)._
+- **Manejo de estado:** _pendiente (Sofía)._
+- **Estrategia de paginación:** _pendiente (Juliana)._

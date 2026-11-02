@@ -1,26 +1,54 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* Primario */
+  --color-navy-900: #213943;
+  --color-navy-700: #2e505f;
+  --color-navy-500: #4a6b7a;
+  --color-navy-300: #90a8b3;
+  --color-navy-100: #d7e1e6;
+  --color-navy-50:  #ebf1f3;
+
+  --color-cream-300: #e9dbbf;
+  --color-cream-200: #f6ebd4;
+  --color-cream-100: #fff7e7;
+  --color-cream-50:  #fffcf5;
+
+  /* Secundarios */
+  --color-gold-600: #c78800;
+  --color-gold-500: #e8a300;
+  --color-gold-300: #f5c95c;
+  --color-gold-100: #fcefd0;
+
+  --color-green-600: #008464;
+  --color-green-500: #009f79;
+  --color-green-300: #5cc4ac;
+  --color-green-100: #d4f1e9;
+
+  --color-red-600: #b83a3a;
+  --color-red-500: #d64545;
+  --color-red-300: #e98b8b;
+  --color-red-100: #fae1e1;
+
+  /* Radios (sm 8, md 12, lg 16, xl 24) */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+
+  /* Elevación */
+  --shadow-card: 0 1px 3px rgb(33 57 67 / 0.08);
+  --shadow-card-hover: 0 8px 24px rgb(33 57 67 / 0.14);
 }
 
+/* Las fuentes van en "inline" porque referencian variables de next/font */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-poppins), system-ui, sans-serif;
+  --font-display: var(--font-fredoka), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream-100);
+  color: var(--color-navy-900);
 }

@@ -1,0 +1,7 @@
+// Punto único de importación de la UI base.
+export { Button } from './Button';
+export { Card, CardHeader, CardBody } from './Card';
+export { Badge } from './Badge';
+export { Avatar } from './Avatar';
+export { Modal } from './Modal';
+export { Skeleton } from './Skeleton';

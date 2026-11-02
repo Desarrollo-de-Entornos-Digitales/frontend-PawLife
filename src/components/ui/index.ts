@@ -5,3 +5,6 @@ export { Badge } from './Badge';
 export { Avatar } from './Avatar';
 export { Modal } from './Modal';
 export { Skeleton } from './Skeleton';
+export { InputPassword } from './InputPassword';
+export { InputText } from './InputText';
+export { Alert} from './Alert';

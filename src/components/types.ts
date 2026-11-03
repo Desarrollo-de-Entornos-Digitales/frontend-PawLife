@@ -19,10 +19,13 @@ import type { User } from '@/types/auth';
 
 export interface ButtonProps {
   children: ReactNode;
-  variant?: 'primary' | 'secondary' | 'outline';
+  /** `cream` es el botón claro sobre fondo navy (pantalla de login del Figma). */
+  variant?: 'primary' | 'secondary' | 'outline' | 'cream';
   type?: 'button' | 'submit';
   loading?: boolean; // estado de carga: muestra spinner y deshabilita
   disabled?: boolean;
+  /** Ocupa todo el ancho disponible, como los botones de los formularios. */
+  fullWidth?: boolean;
   onClick?: () => void;
 }
 
@@ -73,6 +76,10 @@ export interface InputTextProps {
   onChange: (value: string) => void;
   placeholder?: string;
   error?: string; // mensaje de validación debajo del campo
+  /** Texto de ayuda permanente debajo del campo (p. ej. "Mínimo 6 caracteres"). */
+  hint?: string;
+  /** Tipo del input nativo. Por defecto `text`. */
+  type?: 'text' | 'email' | 'tel';
   required?: boolean;
 }
 

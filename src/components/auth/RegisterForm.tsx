@@ -51,7 +51,6 @@ export function RegisterForm() {
 
     return (
     <AuthCard
-        tone="white"
         title="Crea tu cuenta"
         subtitle="Empieza a llevar el historial de tu mascota"
     >

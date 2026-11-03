@@ -19,8 +19,7 @@ import type { User } from '@/types/auth';
 
 export interface ButtonProps {
   children: ReactNode;
-  /** `cream` es el botón claro sobre fondo navy (pantalla de login del Figma). */
-  variant?: 'primary' | 'secondary' | 'outline' | 'cream';
+  variant?: 'primary' | 'secondary' | 'outline';
   type?: 'button' | 'submit';
   loading?: boolean; // estado de carga: muestra spinner y deshabilita
   disabled?: boolean;

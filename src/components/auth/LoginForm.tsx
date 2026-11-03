@@ -25,7 +25,7 @@ export function LoginForm() {
     };
 
     return (
-    <AuthCard tone="navy" title="Inicia sesión" subtitle="Ingresa para cuidar a tus mascotas">
+    <AuthCard title="Inicia sesión" subtitle="Ingresa para cuidar a tus mascotas">
         <form onSubmit={onSubmit} className="space-y-4">
         {error && <Alert tone="error">{error}</Alert>}
 
@@ -49,14 +49,14 @@ export function LoginForm() {
         />
 
         <div className="pt-2">
-            <Button type="submit" variant="cream" loading={submitting} fullWidth>
+            <Button type="submit" loading={submitting} fullWidth>
             Iniciar sesión
             </Button>
         </div>
 
-        <p className="text-center text-sm text-navy-100">
+        <p className="text-center text-sm text-navy-500">
             ¿No tienes cuenta?{' '}
-            <Link href="/register" className="font-semibold text-gold-500 hover:text-gold-300">
+            <Link href="/register" className="font-semibold text-gold-600 hover:text-gold-500">
             Regístrate
             </Link>
         </p>

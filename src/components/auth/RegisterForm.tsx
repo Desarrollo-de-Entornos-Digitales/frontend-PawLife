@@ -62,7 +62,7 @@ export function RegisterForm() {
             name="name"
             value={name}
             onChange={setName}
-            placeholder="Luisa Hoyos"
+            placeholder="Nombre y apellido"
             error={nameError}
             required
         />

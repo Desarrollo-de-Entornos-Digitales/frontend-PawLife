@@ -10,7 +10,7 @@ import Image from 'next/image';
  * Todo esto es puramente visual: va con aria-hidden para que los lectores de
  * pantalla lo ignoren y sin eventos de puntero para que no tape el formulario.
  */
-export function AuthBackdrop() {
+export function Backdrop() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       {/* Resplandor dorado (Ellipse 1 del Figma: círculo de 433 px abajo a la izquierda). */}

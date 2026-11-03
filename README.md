@@ -86,4 +86,11 @@ por props (ver `src/components/types.ts`).
 
 - **Autenticación y autorización:** _pendiente (Sofía)._
 - **Manejo de estado:** _pendiente (Sofía)._
-- **Estrategia de paginación:** _pendiente (Juliana)._
+- **Estrategia de paginación (Juliana):**
+  - **Estrategia seleccionada:** Paginación por páginas numeradas basada en desplazamiento por *offset* (`page` y `limit`).
+  - **Contrato con la API:** El cliente envía los parámetros opcionales `page` (base 1, por defecto 1) y `limit` (por defecto 9 mascotas por página). El backend ejecuta una consulta `findAndCount` en TypeORM utilizando `skip: (page - 1) * limit` y `take: limit`, devolviendo una respuesta con estructura `{ items: Pet[], meta: { page, limit, total, totalPages } }`.
+  - **Justificación técnica y comparativa:**
+    1. *Previsibilidad y control de usuario:* En un sistema de gestión clínica y catálogo de mascotas, el usuario necesita saber con certeza el volumen total de registros (`total`), cuántas páginas existen (`totalPages`) y poder avanzar o retroceder de forma discreta sin saltos abruptos.
+    2. *Preservación del contexto de navegación:* A diferencia del *infinite scroll*, la paginación numerada permite que cuando el usuario entra al detalle de una mascota (`/pets/[id]`) y decide volver (`← Volver al feed`), no pierda su posición ni tenga que scrollear indefinidamente para recuperar el registro que estaba consultando.
+    3. *Payload constante y consumo predecible de memoria:* Cada petición transfiere un número fijo de elementos (9 mascotas), reduciendo el consumo de ancho de banda y evitando sobrecargar el DOM del navegador en clientes móviles.
+    4. *Coordinación con filtros reactivos:* Al aplicar filtros de texto (`useDebounce`), especie o sexo, la aplicación reinicia atómicamente a la página 1 (`resetAnd`), garantizando que no existan inconsistencias de rango al cambiar los criterios de búsqueda.

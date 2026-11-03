@@ -78,7 +78,20 @@ export interface InputTextProps {
   /** Texto de ayuda permanente debajo del campo (p. ej. "Mínimo 6 caracteres"). */
   hint?: string;
   /** Tipo del input nativo. Por defecto `text`. */
-  type?: 'text' | 'email' | 'tel';
+  type?: 'text' | 'email' | 'tel' | 'date';
+  required?: boolean;
+}
+
+export interface InputSelectProps {
+  label: string;
+  name: string;
+  value: string;
+  onChange: (value: string) => void;
+  /** Opciones del desplegable, en el orden en que se muestran. */
+  options: { value: string; label: string }[];
+  /** Texto de la opción vacía inicial. */
+  placeholder?: string;
+  error?: string;
   required?: boolean;
 }
 

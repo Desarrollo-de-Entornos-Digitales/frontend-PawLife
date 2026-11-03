@@ -1,6 +1,6 @@
 import { api } from '@/lib/api';
 import type { Paginated, PageParams } from '@/types/api';
-import type { Pet, PetFilters } from '@/types/pet';
+import type { CreatePetInput, Pet, PetFilters } from '@/types/pet';
 
 /** Llamadas de mascotas. Todas van autenticadas: api.ts adjunta el JWT. */
 export const petsService = {
@@ -23,4 +23,23 @@ export const petsService = {
 
   /** GET /pets/:id */
   getById: (id: number) => api.get<Pet>(`/pets/${id}`),
+
+  /**
+   * POST /pets
+   *
+   * Va como multipart/form-data porque el controlador del backend declara
+   * `@ApiConsumes('multipart/form-data')` y usa el interceptor de fotos.
+   * Los campos vacíos no se envían: el DTO los marca como opcionales y
+   * mandarlos en blanco haría fallar la validación de fecha o de enum.
+   */
+  create: (input: CreatePetInput) => {
+    const form = new FormData();
+    form.append('name', input.name);
+    form.append('species', input.species);
+    form.append('ownerId', String(input.ownerId));
+    if (input.breed) form.append('breed', input.breed);
+    if (input.sex) form.append('sex', input.sex);
+    if (input.birthDate) form.append('birthDate', input.birthDate);
+    return api.post<Pet>('/pets', form);
+  },
 };

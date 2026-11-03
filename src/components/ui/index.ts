@@ -7,6 +7,7 @@ export { Modal } from './Modal';
 export { Skeleton } from './Skeleton';
 export { InputPassword } from './InputPassword';
 export { InputText } from './InputText';
+export { InputSelect } from './InputSelect';
 export { Alert } from './Alert';
 export { Pagination } from './Pagination';
 export { EmptyState } from './EmptyState';

@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { AddPetModal } from '@/components/pets/AddPetModal';
 import { Backdrop } from '@/components/layout/Backdrop';
 import { PetFilters } from '@/components/pets/PetFilters';
 import { PetGrid } from '@/components/pets/PetGrid';
 import { Alert, Pagination } from '@/components/ui';
+import { useAuth } from '@/hooks/useAuth';
 import { useDebounce } from '@/hooks/useDebounce';
 import { usePets } from '@/hooks/usePets';
 import type { PetSpecies } from '@/types/pet';
@@ -14,6 +16,11 @@ export default function FeedPage() {
   const [search, setSearch] = useState('');
   const [species, setSpecies] = useState<PetSpecies | ''>('');
   const [page, setPage] = useState(1);
+  const [adding, setAdding] = useState(false);
+  // Cambiarlo obliga a usePets a volver a pedir el listado.
+  const [reloadToken, setReloadToken] = useState(0);
+
+  const { user } = useAuth();
 
   // Espera a que deje de escribir antes de pedir al backend.
   const debouncedSearch = useDebounce(search);
@@ -22,6 +29,7 @@ export default function FeedPage() {
     name: debouncedSearch || undefined,
     species: species || undefined,
     page,
+    reloadToken,
   });
 
   // Al cambiar un filtro volvemos a la página 1: si no, podríamos
@@ -54,7 +62,7 @@ export default function FeedPage() {
           </h1>
           <p className="mt-0.5 text-sm text-navy-500">{subtitle}</p>
         </div>
-        <AddPetButton />
+        <AddPetButton onClick={() => setAdding(true)} />
       </header>
 
       <PetFilters
@@ -66,7 +74,9 @@ export default function FeedPage() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      {!error && <PetGrid pets={items} loading={loading} />}
+      {!error && (
+        <PetGrid pets={items} loading={loading} onAddPet={() => setAdding(true)} />
+      )}
 
           {meta && !error && (
             <Pagination
@@ -79,23 +89,31 @@ export default function FeedPage() {
           )}
         </div>
       </div>
+
+      {user && (
+        <AddPetModal
+          open={adding}
+          ownerId={user.id}
+          onClose={() => setAdding(false)}
+          onCreated={() => {
+            setAdding(false);
+            // Vuelve a la primera página para que la nueva mascota se vea.
+            setPage(1);
+            setReloadToken((value) => value + 1);
+          }}
+        />
+      )}
     </div>
   );
 }
 
-/**
- * Botón «Agregar mascota» del prototipo.
- *
- * El formulario de creación todavía no existe como pantalla, así que el botón
- * se muestra pero no navega: es preferible a mandar a un 404.
- */
-function AddPetButton() {
+/** Botón «Agregar mascota» del prototipo: abre el formulario de registro. */
+function AddPetButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       type="button"
-      aria-disabled="true"
-      title="Pantalla pendiente"
-      className="inline-flex shrink-0 cursor-default items-center justify-center gap-1.5 rounded-full bg-gold-500 px-5 py-2.5 text-[15px] font-semibold text-navy-900"
+      onClick={onClick}
+      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-gold-500 px-5 py-2.5 text-[15px] font-semibold text-navy-900 transition-colors hover:bg-gold-600"
     >
       <span aria-hidden="true" className="text-lg leading-none">+</span>
       Agregar mascota

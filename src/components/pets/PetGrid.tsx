@@ -5,6 +5,8 @@ import type { Pet } from '@/types/pet';
 interface PetGridProps {
   pets: Pet[];
   loading?: boolean;
+  /** Abre el formulario de registro desde el hueco punteado del final. */
+  onAddPet?: () => void;
 }
 
 /**
@@ -13,7 +15,7 @@ interface PetGridProps {
  */
 const GRID = 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3';
 
-export function PetGrid({ pets, loading = false }: PetGridProps) {
+export function PetGrid({ pets, loading = false, onAddPet }: PetGridProps) {
   if (loading) {
     return (
       <div className={GRID}>
@@ -45,25 +47,23 @@ export function PetGrid({ pets, loading = false }: PetGridProps) {
       {pets.map((pet) => (
         <PetCard key={pet.id} pet={pet} />
       ))}
-      <AddPetSlot />
+      {onAddPet && <AddPetSlot onClick={onAddPet} />}
     </div>
   );
 }
 
-/**
- * Hueco punteado para agregar una mascota, como el tercer espacio del
- * prototipo. Todavía no navega porque la pantalla de creación está pendiente.
- */
-function AddPetSlot() {
+/** Hueco punteado para agregar una mascota, como el tercer espacio del prototipo. */
+function AddPetSlot({ onClick }: { onClick: () => void }) {
   return (
-    <div
-      aria-hidden="true"
-      title="Pantalla pendiente"
-      className="flex min-h-[260px] items-center justify-center rounded-xl border-2 border-dashed border-navy-300 bg-white/40"
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Agregar mascota"
+      className="group flex min-h-[260px] items-center justify-center rounded-xl border-2 border-dashed border-navy-300 bg-white/40 transition-colors hover:border-navy-500 hover:bg-white/70"
     >
-      <span className="flex h-[70px] w-[70px] items-center justify-center rounded-full bg-navy-50 text-3xl font-light text-navy-500">
+      <span className="flex h-[70px] w-[70px] items-center justify-center rounded-full bg-navy-50 text-3xl font-light text-navy-500 transition-colors group-hover:bg-gold-100 group-hover:text-navy-900">
         +
       </span>
-    </div>
+    </button>
   );
 }

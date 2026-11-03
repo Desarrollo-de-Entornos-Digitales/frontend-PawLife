@@ -4,20 +4,21 @@ import { AuthGuard } from '@/components/auth/AuthGuard';
 import { Navbar } from '@/components/layout/Navbar';
 import { useAuth } from '@/hooks/useAuth';
 
-export default function AppLayout({
-    children,
-}: {
-    children: React.ReactNode;
-}) {
+/**
+ * Layout de la zona privada: la navbar arriba y debajo la pantalla.
+ *
+ * El fondo lo decide cada pantalla, porque en el Figma no son iguales: el
+ * feed va sobre navy con la decoración detrás, y el detalle sobre crema.
+ */
+export default function AppLayout({ children }: { children: React.ReactNode }) {
     const { user, logout } = useAuth();
 
     return (
         <AuthGuard>
-            {user && <Navbar user={user} onLogout={logout} />}
-
-            <main className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
-                {children}
-            </main>
+            <div className="flex min-h-screen flex-col bg-cream-100">
+                {user && <Navbar user={user} onLogout={logout} />}
+                <div className="flex flex-1 flex-col">{children}</div>
+            </div>
         </AuthGuard>
     );
 }

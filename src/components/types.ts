@@ -97,6 +97,9 @@ export interface AlertProps {
 
 export interface PaginationProps {
   page: number;
+  /** Total de registros y tamaño de página, para el texto «Mostrando X–Y de Z». */
+  total?: number;
+  limit?: number;
   totalPages: number;
   onPageChange: (page: number) => void;
 }

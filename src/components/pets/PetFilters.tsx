@@ -1,66 +1,86 @@
 'use client';
 
-import { InputText } from '@/components/ui';
-import type { PetSex, PetSpecies } from '@/types/pet';
+import type { PetSpecies } from '@/types/pet';
 
 interface PetFiltersProps {
   name: string;
   species: PetSpecies | '';
-  sex: PetSex | '';
   onNameChange: (value: string) => void;
   onSpeciesChange: (value: PetSpecies | '') => void;
-  onSexChange: (value: PetSex | '') => void;
 }
 
-const SELECT = 'w-full rounded-md border border-navy-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-navy-100';
+/**
+ * Filtros del feed, como en el Figma: un buscador por nombre y una fila de
+ * chips de especie. El prototipo no tiene filtro de sexo, por eso no está.
+ */
+const SPECIES: { value: PetSpecies | ''; label: string }[] = [
+  { value: '', label: 'Todas' },
+  { value: 'dog', label: 'Perros' },
+  { value: 'cat', label: 'Gatos' },
+  { value: 'bird', label: 'Aves' },
+  { value: 'rabbit', label: 'Conejos' },
+  { value: 'other', label: 'Otros' },
+];
 
-/** Filtros del feed: búsqueda por nombre, especie y sexo. */
-export function PetFilters({
-  name,
-  species,
-  sex,
-  onNameChange,
-  onSpeciesChange,
-  onSexChange,
-}: PetFiltersProps) {
+export function PetFilters({ name, species, onNameChange, onSpeciesChange }: PetFiltersProps) {
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
-      <InputText label="Buscar" name="search" value={name} onChange={onNameChange} placeholder="Nombre de la mascota" />
-
-      <div className="space-y-1">
-        <label htmlFor="species" className="block text-sm font-medium text-navy-700">
-          Especie
-        </label>
-        <select
-          id="species"
-          value={species}
-          onChange={(event) => onSpeciesChange(event.target.value as PetSpecies | '')}
-          className={SELECT}
-        >
-          <option value="">Todas</option>
-          <option value="dog">Perro</option>
-          <option value="cat">Gato</option>
-          <option value="bird">Ave</option>
-          <option value="rabbit">Conejo</option>
-          <option value="other">Otro</option>
-        </select>
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <div className="relative lg:w-[320px] lg:shrink-0">
+        <SearchIcon />
+        <input
+          type="search"
+          value={name}
+          onChange={(event) => onNameChange(event.target.value)}
+          placeholder="Buscar por nombre..."
+          aria-label="Buscar por nombre"
+          className="w-full rounded-full border border-navy-100 bg-white py-3 pl-11 pr-4 text-sm text-navy-900 outline-none placeholder:text-navy-300 focus:border-navy-300 focus:ring-2 focus:ring-navy-100"
+        />
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="sex" className="block text-sm font-medium text-navy-700">
-          Sexo
-        </label>
-        <select
-          id="sex"
-          value={sex}
-          onChange={(event) => onSexChange(event.target.value as PetSex | '')}
-          className={SELECT}
-        >
-          <option value="">Todos</option>
-          <option value="male">Macho</option>
-          <option value="female">Hembra</option>
-        </select>
+      <div
+        role="group"
+        aria-label="Filtrar por especie"
+        className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:px-0 lg:pb-0"
+      >
+        {SPECIES.map(({ value, label }) => {
+          const active = species === value;
+          return (
+            <button
+              key={label}
+              type="button"
+              onClick={() => onSpeciesChange(value)}
+              aria-pressed={active}
+              className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                active
+                  ? 'bg-navy-900 text-cream-100'
+                  : 'border border-navy-100 bg-white text-navy-900 hover:border-navy-300'
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
     </div>
+  );
+}
+
+/** Lupa del buscador. */
+function SearchIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-navy-300"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
   );
 }

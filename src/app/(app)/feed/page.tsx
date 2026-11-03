@@ -35,8 +35,8 @@ export default function FeedPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-gray-900">Mascotas</h1>
-        <p className="text-sm text-gray-500">
+        <h1 className="font-display text-xl font-semibold tracking-tight text-navy-900">Mascotas</h1>
+        <p className="text-sm text-navy-500">
           {meta ? `${meta.total} en total` : 'Cargando…'}
         </p>
       </div>

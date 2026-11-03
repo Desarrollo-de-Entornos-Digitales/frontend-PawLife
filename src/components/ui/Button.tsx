@@ -5,6 +5,9 @@ import type { ButtonProps } from '@/components/types';
 /**
  * Botón base. No sabe nada del negocio: todo entra por props.
  * variant define el estilo, loading muestra el spinner y lo deshabilita.
+ *
+ * El radio completo (pastilla) viene del componente "Botón" del Figma, que se
+ * usa igual en login, registro y el resto de la app.
  */
 const VARIANTS: Record<NonNullable<ButtonProps['variant']>, string> = {
   primary: 'bg-navy-900 text-cream-100 hover:bg-navy-700 disabled:bg-navy-300',
@@ -18,6 +21,7 @@ export function Button({
   type = 'button',
   loading = false,
   disabled = false,
+  fullWidth = false,
   onClick,
 }: ButtonProps) {
   // Mientras carga no debe poder volver a pulsarse.
@@ -29,7 +33,9 @@ export function Button({
       onClick={onClick}
       disabled={isDisabled}
       aria-busy={loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed ${VARIANTS[variant]}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed ${
+        fullWidth ? 'w-full' : ''
+      } ${VARIANTS[variant]}`}
     >
       {loading && (
         <span

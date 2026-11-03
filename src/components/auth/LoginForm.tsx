@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Alert, Button, InputPassword, InputText } from '@/components/ui';
+import { AuthCard } from '@/components/auth/AuthCard';
 import { useAuth } from '@/hooks/useAuth';
 
 /** Formulario de inicio de sesión. */
@@ -24,37 +25,42 @@ export function LoginForm() {
     };
 
     return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <AuthCard tone="navy" title="Inicia sesión" subtitle="Ingresa para cuidar a tus mascotas">
+        <form onSubmit={onSubmit} className="space-y-4">
         {error && <Alert tone="error">{error}</Alert>}
 
         <InputText
-        label="Correo"
-        name="email"
-        value={email}
-        onChange={setEmail}
-        placeholder="tu@correo.com"
-        error={emailError}
-        required
+            label="Correo electrónico"
+            name="email"
+            type="email"
+            value={email}
+            onChange={setEmail}
+            placeholder="tucorreo@ejemplo.com"
+            error={emailError}
+            required
         />
         <InputPassword
-        label="Contraseña"
-        name="password"
-        value={password}
-        onChange={setPassword}
-        error={passwordError}
-        required
+            label="Contraseña"
+            name="password"
+            value={password}
+            onChange={setPassword}
+            error={passwordError}
+            required
         />
 
-        <Button type="submit" loading={submitting}>
-        Iniciar sesión
-        </Button>
+        <div className="pt-2">
+            <Button type="submit" variant="cream" loading={submitting} fullWidth>
+            Iniciar sesión
+            </Button>
+        </div>
 
-        <p className="text-sm text-gray-600">
-        ¿No tienes cuenta?{' '}
-        <Link href="/register" className="font-medium text-gray-900 underline">
-            Crear una
-        </Link>
+        <p className="text-center text-sm text-navy-100">
+            ¿No tienes cuenta?{' '}
+            <Link href="/register" className="font-semibold text-gold-500 hover:text-gold-300">
+            Regístrate
+            </Link>
         </p>
-    </form>
+        </form>
+    </AuthCard>
     );
 }

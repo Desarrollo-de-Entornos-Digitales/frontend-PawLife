@@ -1,18 +1,18 @@
 'use client';
 
 import { useState } from 'react';
+import { Backdrop } from '@/components/layout/Backdrop';
 import { PetFilters } from '@/components/pets/PetFilters';
 import { PetGrid } from '@/components/pets/PetGrid';
 import { Alert, Pagination } from '@/components/ui';
 import { useDebounce } from '@/hooks/useDebounce';
 import { usePets } from '@/hooks/usePets';
-import type { PetSex, PetSpecies } from '@/types/pet';
+import type { PetSpecies } from '@/types/pet';
 
 /** Feed principal: listado de mascotas con filtros y paginación. */
 export default function FeedPage() {
   const [search, setSearch] = useState('');
   const [species, setSpecies] = useState<PetSpecies | ''>('');
-  const [sex, setSex] = useState<PetSex | ''>('');
   const [page, setPage] = useState(1);
 
   // Espera a que deje de escribir antes de pedir al backend.
@@ -21,7 +21,6 @@ export default function FeedPage() {
   const { items, meta, loading, error } = usePets({
     name: debouncedSearch || undefined,
     species: species || undefined,
-    sex: sex || undefined,
     page,
   });
 
@@ -32,31 +31,74 @@ export default function FeedPage() {
     setPage(1);
   };
 
+  // El subtítulo cambia según el estado, como en el prototipo.
+  const subtitle = error
+    ? 'No se pudo cargar el listado'
+    : loading
+      ? 'Cargando tus mascotas…'
+      : meta && meta.total > 0
+        ? `${meta.total} ${meta.total === 1 ? 'mascota registrada' : 'mascotas registradas'}`
+        : 'Todavía no hay registros';
+
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-xl font-semibold tracking-tight text-navy-900">Mascotas</h1>
-        <p className="text-sm text-navy-500">
-          {meta ? `${meta.total} en total` : 'Cargando…'}
-        </p>
-      </div>
+    <div className="relative flex flex-1 flex-col overflow-hidden bg-cream-100">
+      <Backdrop />
+
+      {/* Panel translúcido: en el Figma mide 1255 x 630. */}
+      <div className="relative z-10 mx-auto w-full max-w-[1271px] px-2 py-4 sm:px-4 sm:py-6">
+        <div className="space-y-6 rounded-xl border border-white/60 bg-cream-50/70 p-5 backdrop-blur-sm sm:p-8">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="font-display text-[32px] font-semibold leading-tight text-navy-900">
+            Mis mascotas
+          </h1>
+          <p className="mt-0.5 text-sm text-navy-500">{subtitle}</p>
+        </div>
+        <AddPetButton />
+      </header>
 
       <PetFilters
         name={search}
         species={species}
-        sex={sex}
         onNameChange={resetAnd(setSearch)}
         onSpeciesChange={resetAnd(setSpecies)}
-        onSexChange={resetAnd(setSex)}
       />
 
       {error && <Alert tone="error">{error}</Alert>}
 
       {!error && <PetGrid pets={items} loading={loading} />}
 
-      {meta && (
-        <Pagination page={meta.page} totalPages={meta.totalPages} onPageChange={setPage} />
-      )}
+          {meta && !error && (
+            <Pagination
+              page={meta.page}
+              totalPages={meta.totalPages}
+              total={meta.total}
+              limit={meta.limit}
+              onPageChange={setPage}
+            />
+          )}
+        </div>
+      </div>
     </div>
+  );
+}
+
+/**
+ * Botón «Agregar mascota» del prototipo.
+ *
+ * El formulario de creación todavía no existe como pantalla, así que el botón
+ * se muestra pero no navega: es preferible a mandar a un 404.
+ */
+function AddPetButton() {
+  return (
+    <button
+      type="button"
+      aria-disabled="true"
+      title="Pantalla pendiente"
+      className="inline-flex shrink-0 cursor-default items-center justify-center gap-1.5 rounded-full bg-gold-500 px-5 py-2.5 text-[15px] font-semibold text-navy-900"
+    >
+      <span aria-hidden="true" className="text-lg leading-none">+</span>
+      Agregar mascota
+    </button>
   );
 }

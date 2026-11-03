@@ -1,4 +1,4 @@
-import { AuthBackdrop } from '@/components/auth/AuthBackdrop';
+import { Backdrop } from '@/components/layout/Backdrop';
 
 /**
  * Layout de las pantallas públicas (login y registro).
@@ -9,7 +9,7 @@ import { AuthBackdrop } from '@/components/auth/AuthBackdrop';
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-10">
-      <AuthBackdrop />
+      <Backdrop />
 
       {/* Panel translúcido: en el Figma mide 940 x 630 y la tarjeta va encima. */}
       <div className="relative z-10 flex w-full max-w-[940px] items-center justify-center rounded-xl border border-white/60 bg-white/30 px-4 py-14 backdrop-blur-[2px] sm:py-16">

@@ -1,11 +1,19 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { formatDate } from '@/lib/formatters';
 import type { Photo } from '@/types/pet';
+
+export interface OptimisticUpload {
+  previewUrl: string;
+  description?: string;
+}
 
 export interface AlbumBookProps {
   petName: string;
   photos: Photo[];
+  optimisticUpload?: OptimisticUpload | null;
+  justUploadedId?: number | null;
   spreadIndex: number;
   onPrevSpread: () => void;
   onNextSpread: () => void;
@@ -13,6 +21,8 @@ export interface AlbumBookProps {
   canNext: boolean;
   totalSpreads: number;
   uploadSlot?: React.ReactNode;
+  onDeletePhoto?: (photoId: number) => void;
+  deletingId?: number | null;
 }
 
 /**
@@ -22,6 +32,8 @@ export interface AlbumBookProps {
 export function AlbumBook({
   petName,
   photos,
+  optimisticUpload = null,
+  justUploadedId = null,
   spreadIndex,
   onPrevSpread,
   onNextSpread,
@@ -29,10 +41,45 @@ export function AlbumBook({
   canNext,
   totalSpreads,
   uploadSlot,
+  onDeletePhoto,
+  deletingId = null,
 }: AlbumBookProps) {
+  type SlotItem =
+    | { kind: 'photo'; photo: Photo }
+    | { kind: 'optimistic'; upload: OptimisticUpload };
+
+  const slots: SlotItem[] = photos.map((photo) => ({ kind: 'photo', photo }));
+  if (optimisticUpload) {
+    slots.push({ kind: 'optimistic', upload: optimisticUpload });
+  }
+
   const start = spreadIndex * 2;
-  const leftPhoto = photos[start] ?? null;
-  const rightPhoto = photos[start + 1] ?? null;
+  const leftItem = slots[start] ?? null;
+  const rightItem = slots[start + 1] ?? null;
+
+  const renderSlot = (item: SlotItem | null, isRightPage: boolean) => {
+    if (item?.kind === 'photo') {
+      return (
+        <PolaroidCard
+          photo={item.photo}
+          petName={petName}
+          animateEntry={item.photo.id === justUploadedId}
+          onDelete={onDeletePhoto ? () => onDeletePhoto(item.photo.id) : undefined}
+          deleting={deletingId === item.photo.id}
+        />
+      );
+    }
+    if (item?.kind === 'optimistic') {
+      return <OptimisticPolaroid upload={item.upload} petName={petName} />;
+    }
+    if (!isRightPage && uploadSlot) {
+      return uploadSlot;
+    }
+    if (isRightPage && leftItem && uploadSlot) {
+      return uploadSlot;
+    }
+    return <EmptyPageNotice />;
+  };
 
   return (
     <div className="space-y-4">
@@ -45,21 +92,11 @@ export function AlbumBook({
 
         <div className="grid gap-6 md:grid-cols-2 md:gap-10">
           <div className="flex min-h-[320px] items-center justify-center rounded-lg bg-white p-4 shadow-card">
-            {leftPhoto ? (
-              <PolaroidCard photo={leftPhoto} petName={petName} />
-            ) : (
-              uploadSlot ?? <EmptyPageNotice />
-            )}
+            {renderSlot(leftItem, false)}
           </div>
 
           <div className="flex min-h-[320px] items-center justify-center rounded-lg bg-white p-4 shadow-card">
-            {rightPhoto ? (
-              <PolaroidCard photo={rightPhoto} petName={petName} />
-            ) : leftPhoto && uploadSlot ? (
-              uploadSlot
-            ) : (
-              <EmptyPageNotice />
-            )}
+            {renderSlot(rightItem, true)}
           </div>
         </div>
       </div>
@@ -93,9 +130,33 @@ export function AlbumBook({
   );
 }
 
-function PolaroidCard({ photo, petName }: { photo: Photo; petName: string }) {
+function PolaroidCard({
+  photo,
+  petName,
+  animateEntry,
+  onDelete,
+  deleting,
+}: {
+  photo: Photo;
+  petName: string;
+  animateEntry: boolean;
+  onDelete?: () => void;
+  deleting: boolean;
+}) {
+  const [entered, setEntered] = useState(!animateEntry);
+
+  useEffect(() => {
+    if (!animateEntry) return;
+    const frame = requestAnimationFrame(() => setEntered(true));
+    return () => cancelAnimationFrame(frame);
+  }, [animateEntry]);
+
   return (
-    <figure className="w-full space-y-3 rounded-md border border-cream-300 bg-white p-3 pb-4 shadow-card">
+    <figure
+      className={`w-full space-y-3 rounded-md border border-cream-300 bg-white p-3 pb-4 shadow-card transition-[transform,opacity] duration-[220ms] ease-[var(--ease-out-strong)] ${
+        entered ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
+      }`}
+    >
       <div className="aspect-[4/3] w-full overflow-hidden rounded-sm bg-navy-50">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -104,13 +165,59 @@ function PolaroidCard({ photo, petName }: { photo: Photo; petName: string }) {
           className="h-full w-full object-cover"
         />
       </div>
+      <figcaption className="flex items-start justify-between gap-2 px-1">
+        <div className="space-y-1">
+          <p className="font-display text-base font-medium text-navy-900">
+            {photo.description || `Recuerdo de ${petName}`}
+          </p>
+          <p className="text-xs text-navy-500">
+            {formatDate(photo.takenAt ?? photo.createdAt)}
+          </p>
+        </div>
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            disabled={deleting}
+            aria-label="Eliminar foto"
+            className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"
+          >
+            {deleting ? 'Quitando…' : 'Eliminar'}
+          </button>
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+
+function OptimisticPolaroid({
+  upload,
+  petName,
+}: {
+  upload: OptimisticUpload;
+  petName: string;
+}) {
+  return (
+    <figure className="w-full space-y-3 rounded-md border border-cream-300 bg-white p-3 pb-4 shadow-card">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-sm bg-navy-50">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={upload.previewUrl}
+          alt={`Subiendo foto de ${petName}`}
+          className="h-full w-full object-cover opacity-50"
+        />
+        <div className="absolute inset-0 flex items-center justify-center bg-navy-900/10">
+          <span
+            aria-label="Subiendo foto"
+            className="h-8 w-8 animate-spin rounded-full border-3 border-navy-900 border-t-transparent"
+          />
+        </div>
+      </div>
       <figcaption className="space-y-1 px-1">
         <p className="font-display text-base font-medium text-navy-900">
-          {photo.description || `Recuerdo de ${petName}`}
+          {upload.description || `Subiendo recuerdo de ${petName}…`}
         </p>
-        <p className="text-xs text-navy-500">
-          {formatDate(photo.takenAt ?? photo.createdAt)}
-        </p>
+        <p className="text-xs text-navy-500">Guardando en el álbum</p>
       </figcaption>
     </figure>
   );

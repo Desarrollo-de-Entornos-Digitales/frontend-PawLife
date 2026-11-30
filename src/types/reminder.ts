@@ -32,3 +32,16 @@ export interface ReminderFilters {
   from?: string;
   to?: string;
 }
+
+/** Cuerpo de POST /reminders. Sin `type`, el backend guarda 'other'. */
+export interface CreateReminderInput {
+  title: string;
+  description?: string;
+  remindAt: string;
+  type?: ReminderType;
+  petId: number;
+  createdByUserId: number;
+}
+
+/** Cuerpo de PATCH /reminders/:id: solo lo que cambia. */
+export type UpdateReminderInput = Partial<CreateReminderInput & { completed: boolean }>;

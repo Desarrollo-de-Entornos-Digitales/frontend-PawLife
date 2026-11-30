@@ -5,11 +5,15 @@ import { AgendaCanvas, AgendaSection } from '@/components/agenda/AgendaScreen';
 import { FilterChips } from '@/components/agenda/FilterChips';
 import { ListSkeleton } from '@/components/agenda/ListSkeleton';
 import { StateMessage } from '@/components/agenda/StateMessage';
-import { surface } from '@/components/agenda/styles';
+import { buttons, surface } from '@/components/agenda/styles';
+import { DeleteReminderModal } from '@/components/reminders/DeleteReminderModal';
+import { ReminderForm } from '@/components/reminders/ReminderForm';
 import { ReminderRow } from '@/components/reminders/ReminderRow';
 import { sortReminders, TYPE_LABEL } from '@/components/reminders/reminder-display';
 import { Pagination } from '@/components/ui';
 import { useReminders } from '@/hooks/useReminders';
+import { useToggleReminder } from '@/hooks/useToggleReminder';
+import { hasPermission } from '@/lib/permissions';
 import { useSessionStore } from '@/store/session.store';
 import type { ReminderType, ReminderWithPet } from '@/types/reminder';
 
@@ -25,11 +29,26 @@ const FILTERS: readonly { value: TypeFilter; label: string }[] = [
 
 const PAGE_SIZE = 4;
 
+/** Qué formulario está abierto, si hay alguno. */
+type FormState = { reminder?: ReminderWithPet } | null;
+
+/** En móvil las acciones van más juntas. */
+const ACTION = 'max-md:!px-3';
+
 /** Pantalla «Mis recordatorios». */
 export default function RemindersPage() {
   const user = useSessionStore((s) => s.user);
   const [reloadToken, setReloadToken] = useState(0);
-  const { reminders, loading, error } = useReminders(user, reloadToken);
+  const { reminders, loading, error, setCompletedLocally } = useReminders(user, reloadToken);
+  const [form, setForm] = useState<FormState>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<ReminderWithPet | null>(null);
+  const { pending, toggle } = useToggleReminder((reminder, completed) => {
+    setCompletedLocally(reminder.id, completed);
+    setNotice(
+      `Marcaste «${reminder.title}» como ${completed ? 'completado' : 'pendiente'}.`,
+    );
+  });
   const [type, setType] = useState<TypeFilter>('all');
   const [page, setPage] = useState(1);
 
@@ -46,15 +65,79 @@ export default function RemindersPage() {
     { title: 'Completados', items: visible.filter((item) => item.completed) },
   ].filter((group) => group.items.length > 0);
 
+  // Ocultar botones es experiencia de usuario; quien protege es el backend.
+  const canCreate = hasPermission('CREATE_REMINDER');
+  const canEdit = hasPermission('UPDATE_REMINDER');
+  const canDelete = hasPermission('DELETE_REMINDER');
+
+  const openForm = (next: NonNullable<FormState>) => {
+    setNotice(null);
+    setForm(next);
+  };
+
+  const reload = () => setReloadToken((value) => value + 1);
+
+  const saved = (message: string) => {
+    setForm(null);
+    setNotice(message);
+    setType('all');
+    setPage(1);
+    reload();
+  };
+
+  const deleted = (message: string) => {
+    setDeleting(null);
+    setNotice(message);
+    reload();
+  };
+
   const renderRow = (reminder: ReminderWithPet) => (
-    <ReminderRow key={reminder.id} reminder={reminder} />
+    <ReminderRow
+      key={reminder.id}
+      reminder={reminder}
+      completed={pending[reminder.id] ?? reminder.completed}
+      busy={reminder.id in pending}
+      onToggle={canEdit ? () => toggle(reminder) : undefined}
+      actions={
+        (canEdit || canDelete) && (
+          <>
+            {canEdit && (
+              <button type="button" className={`${buttons.text} ${ACTION}`} onClick={() => openForm({ reminder })}>
+                Editar
+              </button>
+            )}
+            {canDelete && (
+              <button type="button" className={`${buttons.danger} ${ACTION}`} onClick={() => setDeleting(reminder)}>
+                Eliminar
+              </button>
+            )}
+          </>
+        )
+      }
+    />
   );
+
+  if (form && user) {
+    return (
+      <AgendaCanvas>
+        <ReminderForm user={user} reminder={form.reminder} onClose={() => setForm(null)} onSaved={saved} />
+      </AgendaCanvas>
+    );
+  }
 
   return (
     <AgendaCanvas>
       <AgendaSection
         title="Mis recordatorios"
         subtitle="Que no se te pase ninguna vacuna, dosis o control."
+        notice={notice}
+        action={
+          canCreate && !error && (loading || reminders.length > 0) && (
+            <button type="button" className={buttons.primaryOnPage} onClick={() => openForm({})}>
+              Crear recordatorio
+            </button>
+          )
+        }
       >
         {error ? (
           <StateMessage
@@ -62,13 +145,15 @@ export default function RemindersPage() {
             title="No pudimos cargar tus recordatorios"
             text="Revisa tu conexión e inténtalo de nuevo."
             actionLabel="Reintentar"
-            onAction={() => setReloadToken((value) => value + 1)}
+            onAction={reload}
           />
         ) : !loading && reminders.length === 0 ? (
           <StateMessage
             art="empty"
             title="Aún no tienes recordatorios"
             text="Crea uno para la próxima vacuna, dosis o control."
+            actionLabel={canCreate ? 'Crear recordatorio' : undefined}
+            onAction={() => openForm({})}
           />
         ) : (
           <>
@@ -113,6 +198,10 @@ export default function RemindersPage() {
           </>
         )}
       </AgendaSection>
+
+      {deleting && (
+        <DeleteReminderModal reminder={deleting} onClose={() => setDeleting(null)} onDeleted={deleted} />
+      )}
     </AgendaCanvas>
   );
 }

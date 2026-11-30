@@ -9,6 +9,7 @@ const PATHS = {
   chevronLeft: { box: 18, d: 'M11 4.5 6.5 9l4.5 4.5' },
   chevronRight: { box: 18, d: 'M7 4.5 11.5 9 7 13.5' },
   check: { box: 22, d: 'M20 11a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM7.2 11.2l2.6 2.6 5-5.2' },
+  tick: { box: 14, d: 'M3 7.2 5.8 10 11 4.5' },
 } as const;
 
 export type IconName = keyof typeof PATHS;

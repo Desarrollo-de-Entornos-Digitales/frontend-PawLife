@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Fredoka, Poppins, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -26,11 +27,15 @@ export const metadata: Metadata = {
   description: "Gestión de la información de tus mascotas: vacunas, citas y más.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // El tema vive en una cookie que se lee en el servidor: así el HTML ya sale
+  // con la clase puesta y la pantalla no parpadea al cargar.
+  const isDark = (await cookies()).get("theme")?.value === "dark";
+
   return (
     <html
       lang="es"
-      className={`${fredoka.variable} ${poppins.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${fredoka.variable} ${poppins.variable} ${geistMono.variable} h-full antialiased ${isDark ? "dark" : ""}`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

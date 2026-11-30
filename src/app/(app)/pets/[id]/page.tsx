@@ -32,8 +32,10 @@ export default function PetDetailPage() {
   if (!pet) return <div className={SHELL}><Alert tone="info">No encontramos esta mascota.</Alert></div>;
 
   return (
-    <div className={SHELL}>
-      <PetDetail pet={pet} />
+    <div className="flex-1 bg-cream-100 dark:bg-navy-900">
+      <div className={SHELL}>
+        <PetDetail pet={pet} />
+      </div>
     </div>
   );
 }

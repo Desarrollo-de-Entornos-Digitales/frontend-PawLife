@@ -34,10 +34,10 @@ export function Pagination({ page, totalPages, total, limit, onPageChange }: Pag
               onClick={() => onPageChange(item)}
               aria-current={item === page ? 'page' : undefined}
               aria-label={`Página ${item}`}
-              className={`h-10 min-w-[40px] rounded-lg px-3 text-sm font-medium transition-colors ${
+              className={`h-10 min-w-[40px] rounded-lg px-3 text-sm font-medium transition-colors duration-150 ease-out ${
                 item === page
-                  ? 'bg-navy-900 text-cream-100'
-                  : 'border border-navy-100 bg-white text-navy-900 hover:border-navy-300'
+                  ? 'bg-navy-900 text-cream-100 dark:bg-cream-100 dark:text-navy-900'
+                  : 'border border-navy-100 bg-white text-navy-900 hover:border-navy-300 dark:border-navy-300 dark:bg-navy-900 dark:text-cream-100'
               }`}
             >
               {item}
@@ -53,7 +53,7 @@ export function Pagination({ page, totalPages, total, limit, onPageChange }: Pag
       </div>
 
       {from !== null && to !== null && total !== undefined && (
-        <p className="text-center text-sm text-navy-500">
+        <p className="text-center text-sm text-navy-500 dark:text-navy-100">
           Mostrando {from}–{to} de {total}
         </p>
       )}

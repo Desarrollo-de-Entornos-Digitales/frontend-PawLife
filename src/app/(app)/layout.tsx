@@ -2,6 +2,7 @@
 
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { Navbar } from '@/components/layout/Navbar';
+import { Toaster } from '@/components/ui/Toaster';
 import { useAuth } from '@/hooks/useAuth';
 
 /**
@@ -18,6 +19,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="flex min-h-screen flex-col bg-cream-100">
                 {user && <Navbar user={user} onLogout={logout} />}
                 <div className="flex flex-1 flex-col">{children}</div>
+                <Toaster />
             </div>
         </AuthGuard>
     );

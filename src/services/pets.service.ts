@@ -2,15 +2,28 @@ import { api } from '@/lib/api';
 import type { Paginated, PageParams } from '@/types/api';
 import type { CreatePetInput, Pet, PetFilters } from '@/types/pet';
 
+/** Corta la lista completa en páginas. Sin `page` la devuelve entera. */
+function paginate(all: Pet[], { page, limit = 9 }: PageParams): Paginated<Pet> {
+  const total = all.length;
+  const size = page === undefined ? Math.max(total, 1) : limit;
+  const current = page ?? 1;
+  return {
+    items: all.slice((current - 1) * size, current * size),
+    meta: { page: current, limit: size, total, totalPages: Math.max(1, Math.ceil(total / size)) },
+  };
+}
+
 /** Llamadas de mascotas. Todas van autenticadas: api.ts adjunta el JWT. */
 export const petsService = {
   /**
    * GET /pets con filtros y paginación.
-   * El backend devuelve { items, meta } dentro de `data`
-   * y ya filtra por dueño según el JWT cuando el rol es `owner`.
+   *
+   * El backend publicado todavía no pagina: devuelve la lista completa.
+   * En ese caso paginamos aquí; cuando responda { items, meta } se usa tal cual.
+   * Tampoco filtra por dueño según el JWT, así que hay que mandar `ownerId`.
    */
-  list: (params: PetFilters & PageParams) =>
-    api.get<Paginated<Pet>>('/pets', {
+  list: async (params: PetFilters & PageParams): Promise<Paginated<Pet>> => {
+    const result = await api.get<Paginated<Pet> | Pet[]>('/pets', {
       query: {
         name: params.name,
         species: params.species,
@@ -19,7 +32,9 @@ export const petsService = {
         page: params.page,
         limit: params.limit,
       },
-    }),
+    });
+    return Array.isArray(result) ? paginate(result, params) : result;
+  },
 
   /** GET /pets/:id */
   getById: (id: number) => api.get<Pet>(`/pets/${id}`),

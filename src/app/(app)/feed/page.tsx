@@ -28,6 +28,8 @@ export default function FeedPage() {
   const { items, meta, loading, error } = usePets({
     name: debouncedSearch || undefined,
     species: species || undefined,
+    // «Mis mascotas»: un dueño solo ve las suyas.
+    ownerId: user?.role.name === 'owner' ? user.id : undefined,
     page,
     reloadToken,
   });

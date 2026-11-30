@@ -1,6 +1,6 @@
 import { api } from '@/lib/api';
 import type { Paginated, PageParams } from '@/types/api';
-import type { CreatePetInput, Pet, PetFilters } from '@/types/pet';
+import type { CreatePetInput, Pet, PetFilters, UpdatePetInput } from '@/types/pet';
 
 /** Corta la lista completa en páginas. Sin `page` la devuelve entera. */
 function paginate(all: Pet[], { page, limit = 9 }: PageParams): Paginated<Pet> {
@@ -57,4 +57,44 @@ export const petsService = {
     if (input.birthDate) form.append('birthDate', input.birthDate);
     return api.post<Pet>('/pets', form);
   },
+
+  /** PATCH /pets/:id */
+  update: (id: number, input: UpdatePetInput) => {
+    const form = new FormData();
+    if (input.name !== undefined) form.append('name', input.name);
+    if (input.species !== undefined) form.append('species', input.species);
+    if (input.ownerId !== undefined) form.append('ownerId', String(input.ownerId));
+    if (input.breed) form.append('breed', input.breed);
+    if (input.sex) form.append('sex', input.sex);
+    if (input.birthDate) form.append('birthDate', input.birthDate);
+    if (input.active !== undefined) form.append('active', String(input.active));
+    if (input.photo) form.append('photos', input.photo);
+    return api.patch<Pet>(`/pets/${id}`, form);
+  },
+
+  /** DELETE /pets/:id */
+  delete: (id: number) => api.delete<void>(`/pets/${id}`),
+
+  /** GET /weight-records/pet/:petId — devuelve el peso más reciente si existe. */
+  getLatestWeight: async (petId: number): Promise<number | null> => {
+    try {
+      const res = await api.get<{ weightKg: number | string; measurementDate?: string; id?: number }[]>(
+        `/weight-records/pet/${petId}`,
+      );
+      if (!Array.isArray(res) || res.length === 0) return null;
+      const latest = res[res.length - 1];
+      const numeric = Number(latest?.weightKg);
+      return Number.isFinite(numeric) ? numeric : null;
+    } catch {
+      return null;
+    }
+  },
+
+  /** POST /weight-records — registra una nueva medición de peso para la mascota. */
+  recordWeight: (petId: number, weightKg: number) =>
+    api.post('/weight-records', {
+      petId,
+      weightKg,
+      measurementDate: new Date().toISOString().slice(0, 10),
+    }),
 };

@@ -1,6 +1,21 @@
+import type { PetSex, PetSpecies } from '@/types/pet';
+
 /** Utilidades de formato. Las fechas del backend llegan como texto ISO. */
 
 const LOCALE = 'es-CO';
+
+export const SPECIES_LABEL: Record<PetSpecies, string> = {
+    dog: 'Perro',
+    cat: 'Gato',
+    bird: 'Ave',
+    rabbit: 'Conejo',
+    other: 'Otro',
+};
+
+export const SEX_LABEL: Record<PetSex, string> = {
+    male: 'Macho',
+    female: 'Hembra',
+};
 
 /** '2026-05-14' → '14 may 2026'. Devuelve '—' si no hay fecha. */
 export function formatDate(iso: string | null | undefined): string {
@@ -30,5 +45,6 @@ export function ageInYears(birthDate: string | null): number | null {
     const born = new Date(birthDate);
     if (Number.isNaN(born.getTime())) return null;
     const diff = Date.now() - born.getTime();
-  return Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
+    if (diff < 0) return null;
+    return Math.floor(diff / (365.25 * 24 * 60 * 60 * 1000));
 }

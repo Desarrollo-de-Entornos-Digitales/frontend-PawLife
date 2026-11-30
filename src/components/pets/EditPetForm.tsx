@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Alert, Button, InputSelect, InputText } from '@/components/ui';
 import type { Pet, PetSex, PetSpecies, UpdatePetInput } from '@/types/pet';
+
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 const SPECIES_OPTIONS: { value: PetSpecies; label: string }[] = [
   { value: 'dog', label: 'Perro' },
@@ -52,7 +54,34 @@ export function EditPetForm({
   const [sex, setSex] = useState<PetSex | ''>(pet.sex ?? '');
   const [birthDate, setBirthDate] = useState(pet.birthDate ? pet.birthDate.slice(0, 10) : '');
   const [weight, setWeight] = useState(initialWeight !== null ? String(initialWeight) : '');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    };
+  }, [photoPreview]);
+
+  const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setPhotoError('El archivo debe ser una imagen.');
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      setPhotoError('La imagen no puede superar los 5 MB.');
+      return;
+    }
+
+    setPhotoError(null);
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
 
   const nameError =
     touched && name.trim().length === 0
@@ -91,12 +120,13 @@ export function EditPetForm({
         breed: breed.trim() || undefined,
         sex: sex || undefined,
         birthDate: birthDate || undefined,
+        ...(photoFile ? { photo: photoFile } : {}),
       },
       weightKg: parsedWeight !== null ? parsedWeight : undefined,
     });
   };
 
-  const currentPhoto = pet.photos?.[0]?.url;
+  const currentPhoto = photoPreview ?? pet.photos?.[0]?.url;
 
   return (
     <form
@@ -112,20 +142,36 @@ export function EditPetForm({
       <div className="grid gap-6 md:grid-cols-[240px_1fr] md:gap-8">
         <div className="flex flex-col items-center gap-3">
           {photoSlot ?? (
-            <div className="aspect-square w-full max-w-[240px] overflow-hidden rounded-xl border border-navy-100 bg-navy-50 dark:border-navy-300">
-              {currentPhoto ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={currentPhoto}
-                  alt={pet.name}
-                  className="h-full w-full object-cover"
+            <>
+              <div className="aspect-square w-full max-w-[240px] overflow-hidden rounded-xl border border-navy-100 bg-navy-50 dark:border-navy-300">
+                {currentPhoto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={currentPhoto}
+                    alt={pet.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-sm text-navy-500">
+                    Sin foto
+                  </div>
+                )}
+              </div>
+
+              <label className="inline-flex cursor-pointer items-center justify-center rounded-full border border-navy-300 px-4 py-2 text-sm font-semibold text-navy-900 transition-colors hover:bg-navy-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gold-500 dark:border-cream-100 dark:text-cream-100 dark:hover:bg-navy-700">
+                <span>Cambiar foto</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoChange}
+                  className="sr-only"
                 />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center text-sm text-navy-500">
-                  Sin foto
-                </div>
+              </label>
+
+              {photoError && (
+                <p className="text-center text-xs text-red-500">{photoError}</p>
               )}
-            </div>
+            </>
           )}
         </div>
 

@@ -41,3 +41,11 @@ export function sortForList(appointments: AppointmentWithRelations[]) {
     return isOpen(a) ? time(a) - time(b) : time(b) - time(a);
   });
 }
+
+/** Colores de cada estado en el calendario. */
+export const EVENT_STYLE: Record<AppointmentStatus, { box: string; dot: string }> = {
+  scheduled: { box: 'bg-gold-100', dot: 'bg-gold-500' },
+  confirmed: { box: 'bg-navy-100', dot: 'bg-navy-900' },
+  completed: { box: 'bg-green-100', dot: 'bg-green-500' },
+  cancelled: { box: 'bg-red-100 line-through', dot: 'bg-red-500' },
+};

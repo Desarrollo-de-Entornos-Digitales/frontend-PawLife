@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Fredoka, Poppins, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { SessionHydrator } from "@/components/auth/SessionHydrator";
+
 
 // Tipografías de la guía de estilos de PawLife:
 // Fredoka para títulos, Poppins para subtítulos, cuerpo y texto pequeño.
@@ -31,6 +33,8 @@ export const metadata: Metadata = {
   description: "Gestión de la información de tus mascotas: vacunas, citas y más.",
 };
 
+export const instant = false;
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // El tema vive en una cookie que se lee en el servidor: así el HTML ya sale
   // con la clase puesta y la pantalla no parpadea al cargar.
@@ -41,7 +45,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang="es"
       className={`${fredoka.variable} ${poppins.variable} ${geistMono.variable} h-full antialiased ${isDark ? "dark" : ""}`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col"><SessionHydrator />{children}</body>
+
     </html>
   );
 }

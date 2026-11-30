@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui';
+import { isTokenValid } from '@/lib/session';
 import { useSessionStore } from '@/store/session.store';
 
 /**
@@ -12,10 +13,15 @@ import { useSessionStore } from '@/store/session.store';
 export function AuthGuard({ children }: { children: React.ReactNode }) {
     const router = useRouter();
     const hasHydrated = useSessionStore((s) => s.hasHydrated);
-    const isAuthenticated = useSessionStore((s) => s.token !== null);
+    // Selector que devuelve un booleano: el componente solo se vuelve a
+    // renderizar cuando cambia la respuesta, no con cada cambio del store.
+    const isAuthenticated = useSessionStore((s) => isTokenValid(s.token));
 
     useEffect(() => {
-        if (hasHydrated && !isAuthenticated) router.replace('/login');
+        if (!hasHydrated || isAuthenticated) return;
+        // Token ausente o vencido: se limpia para que no quede basura guardada.
+        useSessionStore.getState().clearSession();
+        router.replace('/login');
     }, [hasHydrated, isAuthenticated, router]);
 
     if (!hasHydrated) {
@@ -31,3 +37,4 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
     return <>{children}</>;
 }
+

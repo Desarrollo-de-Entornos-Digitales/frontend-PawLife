@@ -25,9 +25,14 @@ export function readTokenPayload(token: string | null = getToken()): JwtPayload 
   }
 }
 
-export function isAuthenticated(): boolean {
-  const payload = readTokenPayload();
+export function isTokenValid(token: string | null): boolean {
+  const payload = readTokenPayload(token);
   if (!payload) return false;
   if (payload.exp && payload.exp * 1000 < Date.now()) return false;
   return true;
 }
+
+export function isAuthenticated(): boolean {
+  return isTokenValid(getToken());
+}
+

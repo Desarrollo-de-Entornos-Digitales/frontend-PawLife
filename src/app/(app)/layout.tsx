@@ -1,12 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
-
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { Navbar } from '@/components/layout/Navbar';
 import { Toaster } from '@/components/ui/Toaster';
 import { useAuth } from '@/hooks/useAuth';
-import { useSessionStore } from '@/store/session.store';
 
 /**
  * Layout de la zona privada: la navbar arriba y debajo la pantalla.
@@ -17,10 +14,6 @@ import { useSessionStore } from '@/store/session.store';
 export default function AppLayout({ children }: { children: React.ReactNode }) {
     const { user, logout } = useAuth();
 
-    // Restaura la sesión una sola vez, ya en el navegador (por skipHydration: true).
-    useEffect(() => {
-        void useSessionStore.persist.rehydrate();
-    }, []);
 
     return (
         <AuthGuard>

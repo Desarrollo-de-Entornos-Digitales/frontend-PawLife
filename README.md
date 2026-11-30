@@ -76,8 +76,9 @@ por props (ver `src/components/types.ts`).
 
 ## Despliegue
 
-- **Frontend (Vercel):** _pendiente — agregar enlace de producción._
-- **Backend (Railway):** _pendiente — agregar enlace._
+- **Frontend (Vercel):** _pendiente — agregar enlace de producción al desplegar `main` en Vercel._
+- **Backend (Railway):** https://backend-pawlife-260-production.up.railway.app (documentación Swagger en https://backend-pawlife-260-production.up.railway.app/api).
+- **Variable de entorno en producción (`NEXT_PUBLIC_API_URL`):** En Vercel debe configurarse `NEXT_PUBLIC_API_URL` apuntando a la URL base de Railway (sin barra final). El prefijo `NEXT_PUBLIC_` es obligatorio: sin él, Next.js solo expone la variable en el servidor y los Client Components no pueden verla ni hacer peticiones al backend desde el navegador.
 - **Figma:** _pendiente — agregar enlace al prototipo._
 
 ## Documentación técnica
@@ -94,3 +95,4 @@ por props (ver `src/components/types.ts`).
     2. *Preservación del contexto de navegación:* A diferencia del *infinite scroll*, la paginación numerada permite que cuando el usuario entra al detalle de una mascota (`/pets/[id]`) y decide volver (`← Volver al feed`), no pierda su posición ni tenga que scrollear indefinidamente para recuperar el registro que estaba consultando.
     3. *Payload constante y consumo predecible de memoria:* Cada petición transfiere un número fijo de elementos (9 mascotas), reduciendo el consumo de ancho de banda y evitando sobrecargar el DOM del navegador en clientes móviles.
     4. *Coordinación con filtros reactivos:* Al aplicar filtros de texto (`useDebounce`), especie o sexo, la aplicación reinicia atómicamente a la página 1 (`resetAnd`), garantizando que no existan inconsistencias de rango al cambiar los criterios de búsqueda.
+    5. *Compatibilidad con la API publicada:* `petsService.list` soporta tanto la respuesta paginada `{ items, meta }` como un arreglo plano (aplicando paginación local temporal) mientras todas las rutas del backend completan su despliegue.

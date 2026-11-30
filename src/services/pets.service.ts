@@ -3,6 +3,19 @@ import type { Paginated, PageParams } from '@/types/api';
 import type { User } from '@/types/auth';
 import type { CreatePetInput, Pet, PetFilters, UpdatePetInput } from '@/types/pet';
 
+const petListeners = new Set<() => void>();
+
+export function subscribePetsChanged(listener: () => void): () => void {
+  petListeners.add(listener);
+  return () => {
+    petListeners.delete(listener);
+  };
+}
+
+function notifyPetsChanged(): void {
+  petListeners.forEach((listener) => listener());
+}
+
 /** Corta la lista completa en páginas. Sin `page` la devuelve entera. */
 function paginate(all: Pet[], { page, limit = 9 }: PageParams): Paginated<Pet> {
   const total = all.length;
@@ -48,7 +61,7 @@ export const petsService = {
    * Los campos vacíos no se envían: el DTO los marca como opcionales y
    * mandarlos en blanco haría fallar la validación de fecha o de enum.
    */
-  create: (input: CreatePetInput) => {
+  create: async (input: CreatePetInput) => {
     const form = new FormData();
     form.append('name', input.name);
     form.append('species', input.species);
@@ -56,11 +69,13 @@ export const petsService = {
     if (input.breed) form.append('breed', input.breed);
     if (input.sex) form.append('sex', input.sex);
     if (input.birthDate) form.append('birthDate', input.birthDate);
-    return api.post<Pet>('/pets', form);
+    const created = await api.post<Pet>('/pets', form);
+    notifyPetsChanged();
+    return created;
   },
 
   /** PATCH /pets/:id */
-  update: (id: number, input: UpdatePetInput) => {
+  update: async (id: number, input: UpdatePetInput) => {
     const form = new FormData();
     if (input.name !== undefined) form.append('name', input.name);
     if (input.species !== undefined) form.append('species', input.species);
@@ -70,11 +85,16 @@ export const petsService = {
     if (input.birthDate) form.append('birthDate', input.birthDate);
     if (input.active !== undefined) form.append('active', String(input.active));
     if (input.photo) form.append('photos', input.photo);
-    return api.patch<Pet>(`/pets/${id}`, form);
+    const updated = await api.patch<Pet>(`/pets/${id}`, form);
+    notifyPetsChanged();
+    return updated;
   },
 
   /** DELETE /pets/:id */
-  delete: (id: number) => api.delete<void>(`/pets/${id}`),
+  delete: async (id: number) => {
+    await api.delete<void>(`/pets/${id}`);
+    notifyPetsChanged();
+  },
 
   /** GET /weight-records/pet/:petId — devuelve el peso más reciente si existe. */
   getLatestWeight: async (petId: number): Promise<number | null> => {

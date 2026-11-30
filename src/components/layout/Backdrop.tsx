@@ -27,7 +27,7 @@ export function Backdrop() {
       />
 
       {/* Gato sentado abajo a la izquierda (Group 30). */}
-      <SittingCat className="absolute bottom-[3%] left-[2%] hidden h-[139px] w-[96px] md:block" />
+      <SittingCat className="absolute bottom-[3%] left-[2%] hidden h-[139px] w-[96px] md:block dark:[&_circle]:fill-navy-100 dark:[&_path]:fill-navy-100" />
     </div>
   );
 }

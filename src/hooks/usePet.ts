@@ -16,8 +16,9 @@ interface Settled {
  * `loading` se deriva de si el resultado guardado es el de este id,
  * para no llamar setState dentro del efecto.
  */
-export function usePet(id: number | null) {
+export function usePet(id: number | null, reloadToken = 0) {
   const [settled, setSettled] = useState<Settled | null>(null);
+  const requestKey = id !== null ? `${id}|${reloadToken}` : null;
 
   useEffect(() => {
     if (id === null) return;
@@ -42,7 +43,7 @@ export function usePet(id: number | null) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, requestKey]);
 
   const loading = id !== null && settled?.key !== id;
 

@@ -33,7 +33,7 @@ export function PetFilters({ name, species, onNameChange, onSpeciesChange }: Pet
           onChange={(event) => onNameChange(event.target.value)}
           placeholder="Buscar por nombre..."
           aria-label="Buscar por nombre"
-          className="w-full rounded-full border border-navy-100 bg-white py-3 pl-11 pr-4 text-sm text-navy-900 outline-none placeholder:text-navy-300 focus:border-navy-300 focus:ring-2 focus:ring-navy-100"
+          className="w-full rounded-full border border-navy-300 bg-white py-3 pl-11 pr-4 text-sm text-navy-900 outline-none placeholder:text-navy-300 focus:border-gold-500 focus:ring-2 focus:ring-gold-100 dark:border-navy-300 dark:bg-navy-50 dark:text-navy-900 dark:placeholder:text-navy-500"
         />
       </div>
 
@@ -50,10 +50,10 @@ export function PetFilters({ name, species, onNameChange, onSpeciesChange }: Pet
               type="button"
               onClick={() => onSpeciesChange(value)}
               aria-pressed={active}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+              className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.97] ${
                 active
-                  ? 'bg-navy-900 text-cream-100'
-                  : 'border border-navy-100 bg-white text-navy-900 hover:border-navy-300'
+                  ? 'bg-navy-900 text-cream-100 dark:bg-white dark:text-navy-900'
+                  : 'border border-navy-100 bg-white text-navy-900 hover:border-navy-300 dark:border-navy-300 dark:bg-navy-900 dark:text-cream-100 dark:hover:bg-navy-700'
               }`}
             >
               {label}

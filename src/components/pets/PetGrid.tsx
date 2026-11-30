@@ -59,9 +59,9 @@ function AddPetSlot({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Agregar mascota"
-      className="group flex min-h-[260px] items-center justify-center rounded-xl border-2 border-dashed border-navy-300 bg-white/40 transition-colors hover:border-navy-500 hover:bg-white/70"
+      className="group flex min-h-[260px] items-center justify-center rounded-xl border-2 border-dashed border-navy-300 bg-white/40 transition-colors hover:border-navy-500 hover:bg-white/70 dark:border-navy-300 dark:bg-white/10 dark:hover:bg-white/15"
     >
-      <span className="flex h-[70px] w-[70px] items-center justify-center rounded-full bg-navy-50 text-3xl font-light text-navy-500 transition-colors group-hover:bg-gold-100 group-hover:text-navy-900">
+      <span className="flex h-[70px] w-[70px] items-center justify-center rounded-full bg-navy-50 text-3xl font-light text-navy-500 transition-colors group-hover:bg-gold-100 group-hover:text-navy-900 dark:bg-navy-700 dark:text-cream-100 dark:group-hover:bg-cream-100 dark:group-hover:text-navy-900">
         +
       </span>
     </button>

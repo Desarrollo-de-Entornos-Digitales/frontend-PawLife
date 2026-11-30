@@ -3,30 +3,31 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Skeleton } from '@/components/ui';
-import { useAuth } from '@/hooks/useAuth';
+import { useSessionStore } from '@/store/session.store';
 
 /**
  * Protege las rutas privadas: si no hay sesión válida, manda al login.
- * Mientras resuelve la sesión muestra placeholders, para no parpadear.
+ * Mientras se restaura la sesión muestra placeholders, para no parpadear.
  */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
-    const { user, loading } = useAuth();
     const router = useRouter();
+    const hasHydrated = useSessionStore((s) => s.hasHydrated);
+    const isAuthenticated = useSessionStore((s) => s.token !== null);
 
     useEffect(() => {
-    if (!loading && !user) router.replace('/login');
-    }, [loading, user, router]);
+        if (hasHydrated && !isAuthenticated) router.replace('/login');
+    }, [hasHydrated, isAuthenticated, router]);
 
-    if (loading) {
-    return (
-        <div className="mx-auto max-w-5xl space-y-3 p-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-40 w-full" />
-        </div>
-    );
+    if (!hasHydrated) {
+        return (
+            <div className="mx-auto max-w-5xl space-y-3 p-6">
+                <Skeleton className="h-8 w-48" />
+                <Skeleton className="h-40 w-full" />
+            </div>
+        );
     }
 
-    if (!user) return null;
+    if (!isAuthenticated) return null;
 
     return <>{children}</>;
 }

@@ -12,8 +12,8 @@
  */
 
 import { config } from './config';
-import { clearSession, getToken } from './session';
 import type { ApiEnvelope } from '@/types/api';
+import { useSessionStore } from '@/store/session.store';
 
 /**
  * Error de una petición al backend.
@@ -78,7 +78,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const finalHeaders = new Headers(headers);
 
   // El token va en todas las peticiones a rutas protegidas; si no hay, no pasa nada.
-  const token = getToken();
+  // Se lee con getState() y no con el hook, porque este módulo no es un componente de React.
+  const token = useSessionStore.getState().token;
   if (token) finalHeaders.set('Authorization', `Bearer ${token}`);
 
   // Para JSON fijamos el Content-Type; para FormData lo dejamos que el
@@ -115,7 +116,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     //  409 Conflict      -> p. ej. email ya registrado.
     //  400 Bad Request   -> validación fallida (class-validator en NestJS).
     if (response.status === 401) {
-      clearSession();
+      useSessionStore.getState().clearSession();
     }
     throw new ApiError(
       response.status,

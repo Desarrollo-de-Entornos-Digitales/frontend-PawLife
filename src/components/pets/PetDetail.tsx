@@ -5,22 +5,9 @@ import Link from 'next/link';
 import { AppointmentList } from '@/components/appointments/AppointmentList';
 import { VaccineList } from '@/components/vaccines/VaccineList';
 import { Avatar, Badge, Card, CardBody, CardHeader } from '@/components/ui';
-import { ageInYears, formatDate } from '@/lib/formatters';
+import { ageInYears, formatDate, SEX_LABEL, SPECIES_LABEL } from '@/lib/formatters';
 import { petsService } from '@/services/pets.service';
 import type { Pet } from '@/types/pet';
-
-const SPECIES_LABEL: Record<Pet['species'], string> = {
-  dog: 'Perro',
-  cat: 'Gato',
-  bird: 'Ave',
-  rabbit: 'Conejo',
-  other: 'Otro',
-};
-
-const SEX_LABEL: Record<'male' | 'female', string> = {
-  male: 'Macho',
-  female: 'Hembra',
-};
 
 /** Detalle de una mascota: sus datos más sus vacunas y sus citas. */
 export function PetDetail({ pet }: { pet: Pet }) {

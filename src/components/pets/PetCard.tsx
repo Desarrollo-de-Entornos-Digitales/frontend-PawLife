@@ -1,29 +1,6 @@
 import Link from 'next/link';
+import { ageInYears, SEX_LABEL, SPECIES_LABEL } from '@/lib/formatters';
 import type { Pet } from '@/types/pet';
-
-const SPECIES_LABEL: Record<Pet['species'], string> = {
-  dog: 'Perro',
-  cat: 'Gato',
-  bird: 'Ave',
-  rabbit: 'Conejo',
-  other: 'Otro',
-};
-
-const SEX_LABEL: Record<NonNullable<Pet['sex']>, string> = {
-  male: 'Macho',
-  female: 'Hembra',
-};
-
-/** Edad en años a partir de la fecha de nacimiento. */
-function ageInYears(birthDate: string | null): number | null {
-  if (!birthDate) return null;
-  const born = new Date(birthDate);
-  if (Number.isNaN(born.getTime())) return null;
-  const months =
-    (new Date().getFullYear() - born.getFullYear()) * 12 +
-    (new Date().getMonth() - born.getMonth());
-  return months < 0 ? null : Math.floor(months / 12);
-}
 
 /**
  * Tarjeta de una mascota en el feed, siguiendo el prototipo: foto arriba y

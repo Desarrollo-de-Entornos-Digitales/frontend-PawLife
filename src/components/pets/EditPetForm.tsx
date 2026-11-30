@@ -1,0 +1,207 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { Alert, Button, InputSelect, InputText } from '@/components/ui';
+import type { Pet, PetSex, PetSpecies, UpdatePetInput } from '@/types/pet';
+
+const SPECIES_OPTIONS: { value: PetSpecies; label: string }[] = [
+  { value: 'dog', label: 'Perro' },
+  { value: 'cat', label: 'Gato' },
+  { value: 'bird', label: 'Ave' },
+  { value: 'rabbit', label: 'Conejo' },
+  { value: 'other', label: 'Otro' },
+];
+
+const SEX_OPTIONS: { value: PetSex; label: string }[] = [
+  { value: 'female', label: 'Hembra' },
+  { value: 'male', label: 'Macho' },
+];
+
+export interface EditPetSubmitPayload {
+  pet: UpdatePetInput;
+  weightKg?: number;
+}
+
+interface EditPetFormProps {
+  pet: Pet;
+  initialWeight: number | null;
+  saving: boolean;
+  error: string | null;
+  onSubmit: (payload: EditPetSubmitPayload) => Promise<void>;
+  photoSlot?: React.ReactNode;
+  dangerAction?: React.ReactNode;
+}
+
+/**
+ * Formulario de edición de mascota.
+ * En móvil se apila en 1 columna y en escritorio usa 2 columnas con la foto a la izquierda.
+ */
+export function EditPetForm({
+  pet,
+  initialWeight,
+  saving,
+  error,
+  onSubmit,
+  photoSlot,
+  dangerAction,
+}: EditPetFormProps) {
+  const [name, setName] = useState(pet.name);
+  const [species, setSpecies] = useState<PetSpecies>(pet.species);
+  const [breed, setBreed] = useState(pet.breed ?? '');
+  const [sex, setSex] = useState<PetSex | ''>(pet.sex ?? '');
+  const [birthDate, setBirthDate] = useState(pet.birthDate ? pet.birthDate.slice(0, 10) : '');
+  const [weight, setWeight] = useState(initialWeight !== null ? String(initialWeight) : '');
+  const [touched, setTouched] = useState(false);
+
+  const nameError =
+    touched && name.trim().length === 0
+      ? 'El nombre es obligatorio.'
+      : touched && name.trim().length > 80
+        ? 'Máximo 80 caracteres.'
+        : undefined;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const birthError =
+    touched && birthDate !== '' && birthDate > today
+      ? 'La fecha no puede ser futura.'
+      : undefined;
+
+  const normalizedWeight = weight.trim().replace(',', '.');
+  const parsedWeight = normalizedWeight === '' ? null : Number(normalizedWeight);
+  const weightError =
+    touched &&
+    normalizedWeight !== '' &&
+    (Number.isNaN(parsedWeight) || parsedWeight === null || parsedWeight <= 0 || parsedWeight > 500)
+      ? 'Ingresa un peso válido en kg (mayor a 0).'
+      : undefined;
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setTouched(true);
+
+    if (name.trim().length === 0 || name.trim().length > 80 || birthError || weightError) {
+      return;
+    }
+
+    await onSubmit({
+      pet: {
+        name: name.trim(),
+        species,
+        breed: breed.trim() || undefined,
+        sex: sex || undefined,
+        birthDate: birthDate || undefined,
+      },
+      weightKg: parsedWeight !== null ? parsedWeight : undefined,
+    });
+  };
+
+  const currentPhoto = pet.photos?.[0]?.url;
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-xl border border-navy-100 bg-white p-6 shadow-card dark:border-navy-300 dark:bg-navy-900 dark:text-cream-50 sm:p-8"
+    >
+      {error && (
+        <div className="mb-6">
+          <Alert tone="error">{error}</Alert>
+        </div>
+      )}
+
+      <div className="grid gap-6 md:grid-cols-[240px_1fr] md:gap-8">
+        <div className="flex flex-col items-center gap-3">
+          {photoSlot ?? (
+            <div className="aspect-square w-full max-w-[240px] overflow-hidden rounded-xl border border-navy-100 bg-navy-50 dark:border-navy-300">
+              {currentPhoto ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={currentPhoto}
+                  alt={pet.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-sm text-navy-500">
+                  Sin foto
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          <InputText
+            label="Nombre"
+            name="edit-pet-name"
+            value={name}
+            onChange={setName}
+            placeholder="Luna"
+            error={nameError}
+            required
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <InputSelect
+              label="Especie"
+              name="edit-pet-species"
+              value={species}
+              onChange={(value) => setSpecies(value as PetSpecies)}
+              options={SPECIES_OPTIONS}
+              required
+            />
+            <InputSelect
+              label="Sexo"
+              name="edit-pet-sex"
+              value={sex}
+              onChange={(value) => setSex(value as PetSex | '')}
+              options={SEX_OPTIONS}
+              placeholder="Sin especificar"
+            />
+          </div>
+
+          <InputText
+            label="Raza"
+            name="edit-pet-breed"
+            value={breed}
+            onChange={setBreed}
+            placeholder="Criolla"
+          />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <InputText
+              label="Fecha de nacimiento"
+              name="edit-pet-birth"
+              type="date"
+              value={birthDate}
+              onChange={setBirthDate}
+              error={birthError}
+            />
+            <InputText
+              label="Peso (kg)"
+              name="edit-pet-weight"
+              value={weight}
+              onChange={setWeight}
+              placeholder="12.5"
+              error={weightError}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+            <div>{dangerAction}</div>
+            <div className="flex items-center gap-3">
+              <Link
+                href={`/pets/${pet.id}`}
+                className="rounded-full border border-navy-300 px-5 py-2.5 text-[15px] font-semibold text-navy-900 transition-colors hover:bg-navy-50 dark:border-cream-100 dark:text-cream-100 dark:hover:bg-navy-700"
+              >
+                Cancelar
+              </Link>
+              <Button type="submit" variant="secondary" loading={saving}>
+                Guardar cambios
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+}

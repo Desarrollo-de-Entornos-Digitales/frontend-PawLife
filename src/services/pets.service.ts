@@ -74,4 +74,27 @@ export const petsService = {
 
   /** DELETE /pets/:id */
   delete: (id: number) => api.delete<void>(`/pets/${id}`),
+
+  /** GET /weight-records/pet/:petId — devuelve el peso más reciente si existe. */
+  getLatestWeight: async (petId: number): Promise<number | null> => {
+    try {
+      const res = await api.get<{ weightKg: number | string; measurementDate?: string; id?: number }[]>(
+        `/weight-records/pet/${petId}`,
+      );
+      if (!Array.isArray(res) || res.length === 0) return null;
+      const latest = res[res.length - 1];
+      const numeric = Number(latest?.weightKg);
+      return Number.isFinite(numeric) ? numeric : null;
+    } catch {
+      return null;
+    }
+  },
+
+  /** POST /weight-records — registra una nueva medición de peso para la mascota. */
+  recordWeight: (petId: number, weightKg: number) =>
+    api.post('/weight-records', {
+      petId,
+      weightKg,
+      measurementDate: new Date().toISOString().slice(0, 10),
+    }),
 };

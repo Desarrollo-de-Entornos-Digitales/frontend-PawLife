@@ -1,8 +1,12 @@
+'use client';
+
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppointmentList } from '@/components/appointments/AppointmentList';
 import { VaccineList } from '@/components/vaccines/VaccineList';
 import { Avatar, Badge, Card, CardBody, CardHeader } from '@/components/ui';
 import { ageInYears, formatDate } from '@/lib/formatters';
+import { petsService } from '@/services/pets.service';
 import type { Pet } from '@/types/pet';
 
 const SPECIES_LABEL: Record<Pet['species'], string> = {
@@ -22,12 +26,43 @@ const SEX_LABEL: Record<'male' | 'female', string> = {
 export function PetDetail({ pet }: { pet: Pet }) {
   const age = ageInYears(pet.birthDate);
   const photo = pet.photos?.[0]?.url;
+  const [latestWeight, setLatestWeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    petsService.getLatestWeight(pet.id).then((weight) => {
+      if (!cancelled) setLatestWeight(weight);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pet.id]);
 
   return (
     <div className="space-y-5">
-      <Link href="/feed" className="inline-block text-sm text-navy-500 hover:text-navy-900">
-        ← Volver al feed
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/feed"
+          className="inline-block text-sm text-navy-500 hover:text-navy-900 dark:text-navy-100 dark:hover:text-cream-100"
+        >
+          ← Volver al feed
+        </Link>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/pets/${pet.id}/album`}
+            className="rounded-full border border-navy-300 px-4 py-2 text-sm font-semibold text-navy-900 transition-colors hover:bg-navy-50 dark:border-cream-100 dark:text-cream-100 dark:hover:bg-navy-700"
+          >
+            Álbum de fotos
+          </Link>
+          <Link
+            href={`/pets/${pet.id}/edit`}
+            className="rounded-full bg-gold-500 px-4 py-2 text-sm font-semibold text-navy-900 transition-colors hover:bg-gold-300 dark:bg-cream-100"
+          >
+            Editar mascota
+          </Link>
+        </div>
+      </div>
 
       <Card>
         <CardHeader
@@ -53,6 +88,10 @@ export function PetDetail({ pet }: { pet: Pet }) {
                   {formatDate(pet.birthDate)}
                   {age !== null && ` (${age} ${age === 1 ? 'año' : 'años'})`}
                 </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-navy-500">Peso actual</dt>
+                <dd className="text-navy-900">{latestWeight !== null ? `${latestWeight} kg` : '—'}</dd>
               </div>
               <div>
                 <dt className="text-xs text-navy-500">Dueño</dt>

@@ -5,8 +5,10 @@ import { AgendaCanvas, AgendaSection } from '@/components/agenda/AgendaScreen';
 import { FilterChips } from '@/components/agenda/FilterChips';
 import { buttons, surface } from '@/components/agenda/styles';
 import { AppointmentCalendar } from '@/components/appointments/AppointmentCalendar';
+import { AppointmentDetail } from '@/components/appointments/AppointmentDetail';
 import { AppointmentForm } from '@/components/appointments/AppointmentForm';
 import { AppointmentRow } from '@/components/appointments/AppointmentRow';
+import { CancelAppointmentModal } from '@/components/appointments/CancelAppointmentModal';
 import { isOpen, sortForList } from '@/components/appointments/appointment-display';
 import { Pagination } from '@/components/ui';
 import { useAppointmentAgenda } from '@/hooks/useAppointments';
@@ -42,6 +44,8 @@ export default function AppointmentsPage() {
   const { appointments } = useAppointmentAgenda(user, reloadToken);
   const [form, setForm] = useState<FormState>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<AppointmentWithRelations | null>(null);
+  const [detail, setDetail] = useState<AppointmentWithRelations | null>(null);
   const [view, setView] = useState<View>('calendar');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [page, setPage] = useState(1);
@@ -73,12 +77,34 @@ export default function AppointmentsPage() {
     setReloadToken((value) => value + 1);
   };
 
-  const renderActions = (appointment: AppointmentWithRelations) =>
-    isOpen(appointment) && canEdit ? (
-      <button type="button" className={buttons.text} onClick={() => openForm({ appointment })}>
-        Editar
-      </button>
-    ) : null;
+  const cancelled = (message: string) => {
+    setCancelling(null);
+    setNotice(message);
+    setReloadToken((value) => value + 1);
+  };
+
+  const renderActions = (appointment: AppointmentWithRelations) => {
+    if (!isOpen(appointment)) {
+      return (
+        <button type="button" className={buttons.text} onClick={() => setDetail(appointment)}>
+          Ver detalle
+        </button>
+      );
+    }
+
+    if (!canEdit) return null;
+
+    return (
+      <>
+        <button type="button" className={buttons.text} onClick={() => openForm({ appointment })}>
+          Editar
+        </button>
+        <button type="button" className={buttons.danger} onClick={() => setCancelling(appointment)}>
+          Cancelar cita
+        </button>
+      </>
+    );
+  };
 
   if (form && user) {
     return (
@@ -161,6 +187,15 @@ export default function AppointmentsPage() {
           )}
         </div>
       </AgendaSection>
+
+      {cancelling && (
+        <CancelAppointmentModal
+          appointment={cancelling}
+          onClose={() => setCancelling(null)}
+          onCancelled={cancelled}
+        />
+      )}
+      {detail && <AppointmentDetail appointment={detail} onClose={() => setDetail(null)} />}
     </AgendaCanvas>
   );
 }

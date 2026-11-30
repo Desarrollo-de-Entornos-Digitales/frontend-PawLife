@@ -28,3 +28,16 @@ export function withVet(appointment: AppointmentWithRelations): string {
   if (name.startsWith('Dr.')) return `con el ${name}`;
   return `con ${name}`;
 }
+
+/**
+ * Orden de la lista: primero las que vienen (la más cercana arriba) y
+ * después el historial (la más reciente arriba).
+ */
+export function sortForList(appointments: AppointmentWithRelations[]) {
+  const time = (item: AppointmentWithRelations) => new Date(item.appointmentDate).getTime();
+
+  return [...appointments].sort((a, b) => {
+    if (isOpen(a) !== isOpen(b)) return isOpen(a) ? -1 : 1;
+    return isOpen(a) ? time(a) - time(b) : time(b) - time(a);
+  });
+}

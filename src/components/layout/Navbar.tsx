@@ -11,15 +11,14 @@ import type { NavbarProps } from '@/components/types';
  * la izquierda, los enlaces de sección al centro con el activo subrayado en
  * dorado, y el usuario a la derecha.
  *
- * Los enlaces de Citas, Vacunas y Recordatorios están en el prototipo pero
- * todavía no tienen pantalla propia, así que se muestran apagados y sin
- * enlace, en vez de llevar a un 404.
+ * El enlace de Vacunas está en el prototipo pero todavía no tiene pantalla
+ * propia, así que se muestra apagado y sin enlace, en vez de llevar a un 404.
  */
 const LINKS: { label: string; href?: string }[] = [
   { label: 'Mis mascotas', href: '/feed' },
-  { label: 'Citas' },
+  { label: 'Citas', href: '/appointments' },
   { label: 'Vacunas' },
-  { label: 'Recordatorios' },
+  { label: 'Recordatorios', href: '/reminders' },
 ];
 
 export function Navbar({ user, onLogout }: NavbarProps) {

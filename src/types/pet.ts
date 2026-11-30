@@ -29,6 +29,9 @@ export interface Photo {
   id: number;
   filename: string;
   url: string;
+  description?: string | null;
+  takenAt?: string | null;
+  createdAt?: string;
 }
 
 /**
@@ -57,4 +60,19 @@ export interface CreatePetInput {
   breed?: string;
   sex?: PetSex;
   birthDate?: string;
+}
+
+/**
+ * Cuerpo para actualizar una mascota (PATCH /pets/:id).
+ * También viaja como multipart/form-data porque permite adjuntar foto.
+ */
+export interface UpdatePetInput {
+  name?: string;
+  species?: PetSpecies;
+  ownerId?: number;
+  breed?: string;
+  sex?: PetSex;
+  birthDate?: string;
+  active?: boolean;
+  photo?: File;
 }

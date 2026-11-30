@@ -1,6 +1,6 @@
 import { api } from '@/lib/api';
 import type { Paginated, PageParams } from '@/types/api';
-import type { CreatePetInput, Pet, PetFilters } from '@/types/pet';
+import type { CreatePetInput, Pet, PetFilters, UpdatePetInput } from '@/types/pet';
 
 /** Corta la lista completa en páginas. Sin `page` la devuelve entera. */
 function paginate(all: Pet[], { page, limit = 9 }: PageParams): Paginated<Pet> {
@@ -57,4 +57,21 @@ export const petsService = {
     if (input.birthDate) form.append('birthDate', input.birthDate);
     return api.post<Pet>('/pets', form);
   },
+
+  /** PATCH /pets/:id */
+  update: (id: number, input: UpdatePetInput) => {
+    const form = new FormData();
+    if (input.name !== undefined) form.append('name', input.name);
+    if (input.species !== undefined) form.append('species', input.species);
+    if (input.ownerId !== undefined) form.append('ownerId', String(input.ownerId));
+    if (input.breed) form.append('breed', input.breed);
+    if (input.sex) form.append('sex', input.sex);
+    if (input.birthDate) form.append('birthDate', input.birthDate);
+    if (input.active !== undefined) form.append('active', String(input.active));
+    if (input.photo) form.append('photos', input.photo);
+    return api.patch<Pet>(`/pets/${id}`, form);
+  },
+
+  /** DELETE /pets/:id */
+  delete: (id: number) => api.delete<void>(`/pets/${id}`),
 };

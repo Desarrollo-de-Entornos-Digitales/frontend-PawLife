@@ -27,6 +27,8 @@ export const metadata: Metadata = {
   description: "Gestión de la información de tus mascotas: vacunas, citas y más.",
 };
 
+export const instant = false;
+
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // El tema vive en una cookie que se lee en el servidor: así el HTML ya sale
   // con la clase puesta y la pantalla no parpadea al cargar.

@@ -22,6 +22,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Leer la cookie del tema hace que toda la app dependa de la petición. Con
+// cacheComponents activado hay que declararlo, o el build falla al prerenderizar.
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "PawLife",
   description: "Gestión de la información de tus mascotas: vacunas, citas y más.",

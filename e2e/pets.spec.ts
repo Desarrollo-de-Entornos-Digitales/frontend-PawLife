@@ -34,6 +34,9 @@ test('pets: create a pet, open detail, edit breed and verify updated value', asy
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
 
   await page.waitForURL(/\/pets\/\d+$/, { timeout: 15_000 });
-  await expect(page.getByRole('heading', { name: uniqueName })).toBeVisible();
-  await expect(page.getByText(updatedBreed)).toBeVisible({ timeout: 15_000 });
+  const detailHeading = page.getByRole('heading', { name: uniqueName });
+  await expect(detailHeading).toBeVisible();
+  await expect(detailHeading.locator('..').getByText(updatedBreed)).toBeVisible({
+    timeout: 15_000,
+  });
 });

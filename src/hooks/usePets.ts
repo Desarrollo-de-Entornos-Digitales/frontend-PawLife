@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { petsService } from '@/services/pets.service';
+import { petsService, subscribePetsChanged } from '@/services/pets.service';
 import { ApiError } from '@/lib/api';
 import type { PageMeta } from '@/types/api';
 import type { Pet, PetSex, PetSpecies } from '@/types/pet';
@@ -39,9 +39,14 @@ interface Settled {
  */
 export function usePets({ name, species, sex, ownerId, page, limit = 9, reloadToken = 0 }: UsePetsParams) {
   const [settled, setSettled] = useState<Settled | null>(null);
+  const [mutationVersion, setMutationVersion] = useState(0);
+
+  useEffect(() => {
+    return subscribePetsChanged(() => setMutationVersion((v) => v + 1));
+  }, []);
 
   // Identifica la petición actual. Si cambia, lo guardado ya no sirve.
-  const key = `${name ?? ''}|${species ?? ''}|${sex ?? ''}|${ownerId ?? ''}|${page}|${limit}|${reloadToken}`;
+  const key = `${name ?? ''}|${species ?? ''}|${sex ?? ''}|${ownerId ?? ''}|${page}|${limit}|${reloadToken}|${mutationVersion}`;
 
   useEffect(() => {
     // `cancelled` evita pintar la respuesta de una petición vieja

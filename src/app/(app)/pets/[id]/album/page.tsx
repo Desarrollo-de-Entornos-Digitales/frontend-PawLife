@@ -87,7 +87,9 @@ export default function PetAlbumPage() {
                   alt="No pudimos cargar el álbum"
                   width={160}
                   height={145}
-                  className="h-auto w-40 object-contain"
+                  loading="eager"
+                  style={{ width: '160px', height: 'auto' }}
+                  className="object-contain"
                 />
               </div>
               <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-lg bg-white p-6 text-center">

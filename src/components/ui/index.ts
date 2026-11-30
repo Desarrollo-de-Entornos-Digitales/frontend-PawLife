@@ -8,3 +8,5 @@ export { Skeleton } from './Skeleton';
 export { InputPassword } from './InputPassword';
 export { InputText } from './InputText';
 export { Alert} from './Alert';
+export { EmptyState } from './EmptyState';
+export { Pagination } from './Pagination';

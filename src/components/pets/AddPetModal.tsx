@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, InputSelect, InputText, Modal } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { petsService } from '@/services/pets.service';
+import { useNotificationsStore } from '@/store/notifications.store';
+import type { User } from '@/types/auth';
 import type { PetSex, PetSpecies } from '@/types/pet';
 
 const SPECIES: { value: PetSpecies; label: string }[] = [
@@ -22,17 +24,20 @@ const SEX: { value: PetSex; label: string }[] = [
 /**
  * Formulario para registrar una mascota (POST /pets).
  *
- * `ownerId` sale del usuario en sesión: el backend lo exige y no debe
- * escribirlo la persona. Al guardar, avisa al feed para que recargue.
+ * Si quien tiene la sesión es dueño, `ownerId` viene de su sesión.
+ * Si es veterinario, pide explícitamente a qué dueño pertenece la mascota
+ * para no asignarla por error al veterinario.
  */
 export function AddPetModal({
   open,
   ownerId,
+  isVet = false,
   onClose,
   onCreated,
 }: {
   open: boolean;
   ownerId: number;
+  isVet?: boolean;
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -41,10 +46,41 @@ export function AddPetModal({
   const [breed, setBreed] = useState('');
   const [sex, setSex] = useState<PetSex | ''>('');
   const [birthDate, setBirthDate] = useState('');
+  const [selectedOwnerId, setSelectedOwnerId] = useState('');
+
+  const [ownersState, setOwnersState] = useState<{
+    loaded: boolean;
+    owners: User[];
+    forbidden: boolean;
+  }>({ loaded: false, owners: [], forbidden: false });
 
   const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !isVet) return;
+    let cancelled = false;
+    petsService
+      .listOwners()
+      .then((owners) => {
+        if (!cancelled) setOwnersState({ loaded: true, owners, forbidden: false });
+      })
+      .catch(() => {
+        if (!cancelled) setOwnersState({ loaded: true, owners: [], forbidden: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, isVet]);
+
+  const parsedTargetOwnerId = isVet ? Number(selectedOwnerId) : ownerId;
+  const ownerError =
+    touched &&
+    isVet &&
+    (!Number.isInteger(parsedTargetOwnerId) || parsedTargetOwnerId <= 0)
+      ? 'Indica el dueño de la mascota.'
+      : undefined;
 
   const nameError =
     touched && name.trim().length === 0
@@ -60,8 +96,14 @@ export function AddPetModal({
       : undefined;
 
   const reset = () => {
-    setName(''); setSpecies(''); setBreed(''); setSex(''); setBirthDate('');
-    setTouched(false); setError(null);
+    setName('');
+    setSpecies('');
+    setBreed('');
+    setSex('');
+    setBirthDate('');
+    setSelectedOwnerId('');
+    setTouched(false);
+    setError(null);
   };
 
   const close = () => {
@@ -75,18 +117,27 @@ export function AddPetModal({
     setTouched(true);
     setError(null);
 
-    if (name.trim().length === 0 || name.trim().length > 80 || species === '' || birthError) return;
+    if (
+      name.trim().length === 0 ||
+      name.trim().length > 80 ||
+      species === '' ||
+      birthError ||
+      (isVet && (!Number.isInteger(parsedTargetOwnerId) || parsedTargetOwnerId <= 0))
+    ) {
+      return;
+    }
 
     setSaving(true);
     try {
       await petsService.create({
         name: name.trim(),
         species,
-        ownerId,
+        ownerId: parsedTargetOwnerId,
         ...(breed.trim() ? { breed: breed.trim() } : {}),
         ...(sex ? { sex } : {}),
         ...(birthDate ? { birthDate } : {}),
       });
+      useNotificationsStore.getState().addNotification('success', 'Mascota registrada');
       reset();
       onCreated();
     } catch (err: unknown) {
@@ -100,6 +151,35 @@ export function AddPetModal({
     <Modal open={open} title="Agregar mascota" onClose={close}>
       <form onSubmit={onSubmit} className="space-y-4 text-navy-900">
         {error && <Alert tone="error">{error}</Alert>}
+
+        {isVet && ownersState.loaded && !ownersState.forbidden && (
+          <InputSelect
+            label="Dueño"
+            name="pet-owner"
+            value={selectedOwnerId}
+            onChange={setSelectedOwnerId}
+            options={ownersState.owners.map((owner) => ({
+              value: String(owner.id),
+              label: `${owner.name} (${owner.email})`,
+            }))}
+            placeholder="Selecciona un dueño"
+            error={ownerError}
+            required
+          />
+        )}
+
+        {isVet && ownersState.loaded && ownersState.forbidden && (
+          <InputText
+            label="ID del dueño"
+            name="pet-owner-id"
+            value={selectedOwnerId}
+            onChange={setSelectedOwnerId}
+            placeholder="Ej. 7"
+            hint="Ingresa el identificador del dueño registrado."
+            error={ownerError}
+            required
+          />
+        )}
 
         <InputText
           label="Nombre"

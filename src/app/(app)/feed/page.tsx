@@ -9,6 +9,7 @@ import { Alert, Pagination } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { useDebounce } from '@/hooks/useDebounce';
 import { usePets } from '@/hooks/usePets';
+import { hasPermission, isVeterinarian } from '@/lib/permissions';
 import type { PetSpecies } from '@/types/pet';
 
 /** Feed principal: listado de mascotas con filtros y paginación. */
@@ -21,6 +22,8 @@ export default function FeedPage() {
   const [reloadToken, setReloadToken] = useState(0);
 
   const { user } = useAuth();
+  const canCreatePet = hasPermission('CREATE_PET');
+  const isVet = isVeterinarian();
 
   // Espera a que deje de escribir antes de pedir al backend.
   const debouncedSearch = useDebounce(search);
@@ -64,7 +67,7 @@ export default function FeedPage() {
           </h1>
           <p className="mt-0.5 text-sm text-navy-500">{subtitle}</p>
         </div>
-        <AddPetButton onClick={() => setAdding(true)} />
+        {canCreatePet && <AddPetButton onClick={() => setAdding(true)} />}
       </header>
 
       <PetFilters
@@ -77,7 +80,11 @@ export default function FeedPage() {
       {error && <Alert tone="error">{error}</Alert>}
 
       {!error && (
-        <PetGrid pets={items} loading={loading} onAddPet={() => setAdding(true)} />
+        <PetGrid
+          pets={items}
+          loading={loading}
+          onAddPet={canCreatePet ? () => setAdding(true) : undefined}
+        />
       )}
 
           {meta && !error && (
@@ -92,10 +99,11 @@ export default function FeedPage() {
         </div>
       </div>
 
-      {user && (
+      {user && canCreatePet && (
         <AddPetModal
           open={adding}
           ownerId={user.id}
+          isVet={isVet}
           onClose={() => setAdding(false)}
           onCreated={() => {
             setAdding(false);

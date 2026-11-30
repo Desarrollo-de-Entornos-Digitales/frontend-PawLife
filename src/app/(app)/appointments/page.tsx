@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { AgendaCanvas, AgendaSection } from '@/components/agenda/AgendaScreen';
 import { FilterChips } from '@/components/agenda/FilterChips';
+import { ListSkeleton } from '@/components/agenda/ListSkeleton';
+import { StateMessage } from '@/components/agenda/StateMessage';
 import { buttons, surface } from '@/components/agenda/styles';
 import { AppointmentCalendar } from '@/components/appointments/AppointmentCalendar';
 import { AppointmentDetail } from '@/components/appointments/AppointmentDetail';
@@ -41,7 +43,7 @@ type FormState = { appointment?: AppointmentWithRelations; day?: Date } | null;
 export default function AppointmentsPage() {
   const user = useSessionStore((s) => s.user);
   const [reloadToken, setReloadToken] = useState(0);
-  const { appointments } = useAppointmentAgenda(user, reloadToken);
+  const { appointments, loading, error } = useAppointmentAgenda(user, reloadToken);
   const [form, setForm] = useState<FormState>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<AppointmentWithRelations | null>(null);
@@ -66,6 +68,8 @@ export default function AppointmentsPage() {
     setNotice(null);
     setForm(next);
   };
+
+  const retry = () => setReloadToken((value) => value + 1);
 
   const saved = (message: string) => {
     setForm(null);
@@ -127,65 +131,93 @@ export default function AppointmentsPage() {
         subtitle="Agenda, cambia o cancela las citas de tus mascotas."
         notice={notice}
         action={
-          canBook && (
+          canBook && !error && (loading || appointments.length > 0) && (
             <button type="button" className={buttons.primaryOnPage} onClick={() => openForm({})}>
               Agendar cita
             </button>
           )
         }
       >
-        <FilterChips label="Vista" options={VIEWS} value={view} onChange={setView} />
+        {error ? (
+          <StateMessage
+            art="error"
+            title="No pudimos cargar tus citas"
+            text="Revisa tu conexión e inténtalo de nuevo."
+            actionLabel="Reintentar"
+            onAction={retry}
+          />
+        ) : !loading && appointments.length === 0 ? (
+          <StateMessage
+            art="empty"
+            title="Aún no tienes citas"
+            text="Agenda la primera y la verás aquí con su fecha y estado."
+            actionLabel={canBook ? 'Agendar cita' : undefined}
+            onAction={() => openForm({})}
+          />
+        ) : (
+          <>
+            <FilterChips label="Vista" options={VIEWS} value={view} onChange={setView} />
 
-        {/* Fundido de 150 ms al cambiar de vista. */}
-        <div
-          key={view}
-          className="flex flex-col gap-5 transition-opacity duration-150 ease-out-strong md:gap-6 starting:opacity-0"
-        >
-          {view === 'calendar' ? (
-            <AppointmentCalendar
-              appointments={appointments}
-              renderActions={renderActions}
-              onBook={canBook ? (day) => openForm({ day }) : undefined}
-            />
-          ) : (
-            <>
-              <FilterChips
-                label="Filtrar por estado"
-                options={FILTERS}
-                value={status}
-                onChange={(next) => {
-                  setStatus(next);
-                  setPage(1);
-                }}
-              />
-
-              <div className={`flex flex-col gap-3 p-3 md:p-6 ${surface}`}>
-                {visible.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-navy-500">No hay citas con este estado.</p>
+            {/* Fundido de 150 ms al cambiar de vista. */}
+            <div
+              key={view}
+              className="flex flex-col gap-5 transition-opacity duration-150 ease-out-strong md:gap-6 starting:opacity-0"
+            >
+              {view === 'calendar' ? (
+                loading ? (
+                  <ListSkeleton label="Cargando tus citas" />
                 ) : (
-                  <ul className="flex flex-col gap-3">
-                    {visible.map((appointment) => (
-                      <AppointmentRow
-                        key={appointment.id}
-                        appointment={appointment}
-                        actions={renderActions(appointment)}
-                      />
-                    ))}
-                  </ul>
-                )}
-                <div className="pt-3 empty:hidden">
-                  <Pagination
-                    page={currentPage}
-                    totalPages={totalPages}
-                    total={filtered.length}
-                    limit={PAGE_SIZE}
-                    onPageChange={setPage}
+                  <AppointmentCalendar
+                    appointments={appointments}
+                    renderActions={renderActions}
+                    onBook={canBook ? (day) => openForm({ day }) : undefined}
                   />
-                </div>
-              </div>
-            </>
-          )}
-        </div>
+                )
+              ) : (
+                <>
+                  <FilterChips
+                    label="Filtrar por estado"
+                    options={FILTERS}
+                    value={status}
+                    onChange={(next) => {
+                      setStatus(next);
+                      setPage(1);
+                    }}
+                  />
+
+                  {loading ? (
+                    <ListSkeleton label="Cargando tus citas" />
+                  ) : (
+                    <div className={`flex flex-col gap-3 p-3 md:p-6 ${surface}`}>
+                      {visible.length === 0 ? (
+                        <p className="py-6 text-center text-sm text-navy-500">No hay citas con este estado.</p>
+                      ) : (
+                        <ul className="flex flex-col gap-3">
+                          {visible.map((appointment) => (
+                            <AppointmentRow
+                              key={appointment.id}
+                              appointment={appointment}
+                              actions={renderActions(appointment)}
+                            />
+                          ))}
+                        </ul>
+                      )}
+                      <div className="pt-3 empty:hidden">
+                        <Pagination
+                          page={currentPage}
+                          totalPages={totalPages}
+                          total={filtered.length}
+                          limit={PAGE_SIZE}
+                          onPageChange={setPage}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </>
+        )}
       </AgendaSection>
 
       {cancelling && (

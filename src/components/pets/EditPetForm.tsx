@@ -169,11 +169,11 @@ export function EditPetForm({
               />
             ) : (
               <Image
-                src="/pets/edit-cat.png"
+                src="/pets/edit-cat.svg"
                 alt={`Foto predeterminada de ${pet.name}`}
                 width={180}
                 height={180}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             )}
           </div>

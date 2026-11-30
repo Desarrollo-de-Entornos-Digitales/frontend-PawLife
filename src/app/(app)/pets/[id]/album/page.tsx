@@ -83,10 +83,10 @@ export default function PetAlbumPage() {
             <div className="grid gap-6 rounded-xl border border-cream-300 bg-cream-50 p-8 text-navy-900 shadow-card md:grid-cols-2">
               <div className="flex min-h-[260px] items-center justify-center rounded-lg bg-white p-6">
                 <Image
-                  src="/pets/album-error-cat.png"
+                  src="/pets/album-error-cat.svg"
                   alt="No pudimos cargar el álbum"
                   width={160}
-                  height={145}
+                  height={141}
                   loading="eager"
                   style={{ width: '160px', height: 'auto' }}
                   className="object-contain"

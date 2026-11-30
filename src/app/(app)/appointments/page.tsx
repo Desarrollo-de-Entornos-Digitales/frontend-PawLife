@@ -3,14 +3,16 @@
 import { useState } from 'react';
 import { AgendaCanvas, AgendaSection } from '@/components/agenda/AgendaScreen';
 import { FilterChips } from '@/components/agenda/FilterChips';
-import { surface } from '@/components/agenda/styles';
+import { buttons, surface } from '@/components/agenda/styles';
 import { AppointmentCalendar } from '@/components/appointments/AppointmentCalendar';
+import { AppointmentForm } from '@/components/appointments/AppointmentForm';
 import { AppointmentRow } from '@/components/appointments/AppointmentRow';
-import { sortForList } from '@/components/appointments/appointment-display';
+import { isOpen, sortForList } from '@/components/appointments/appointment-display';
 import { Pagination } from '@/components/ui';
 import { useAppointmentAgenda } from '@/hooks/useAppointments';
+import { hasPermission } from '@/lib/permissions';
 import { useSessionStore } from '@/store/session.store';
-import type { AppointmentStatus } from '@/types/appointment';
+import type { AppointmentStatus, AppointmentWithRelations } from '@/types/appointment';
 
 type StatusFilter = AppointmentStatus | 'all';
 type View = 'calendar' | 'list';
@@ -30,10 +32,16 @@ const FILTERS: readonly { value: StatusFilter; label: string }[] = [
 
 const PAGE_SIZE = 4;
 
+/** Qué formulario está abierto, si hay alguno. */
+type FormState = { appointment?: AppointmentWithRelations; day?: Date } | null;
+
 /** Pantalla «Mis citas». */
 export default function AppointmentsPage() {
   const user = useSessionStore((s) => s.user);
-  const { appointments } = useAppointmentAgenda(user);
+  const [reloadToken, setReloadToken] = useState(0);
+  const { appointments } = useAppointmentAgenda(user, reloadToken);
+  const [form, setForm] = useState<FormState>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [view, setView] = useState<View>('calendar');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [page, setPage] = useState(1);
@@ -46,11 +54,59 @@ export default function AppointmentsPage() {
   const currentPage = Math.min(page, totalPages);
   const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
+  // Ocultar botones es experiencia de usuario; quien protege es el backend.
+  const canBook = hasPermission('CREATE_APPOINTMENT');
+  const canEdit = hasPermission('UPDATE_APPOINTMENT');
+
+  const openForm = (next: NonNullable<FormState>) => {
+    setNotice(null);
+    setForm(next);
+  };
+
+  const saved = (message: string) => {
+    setForm(null);
+    setNotice(message);
+    // Se muestra la lista con la cita recién guardada.
+    setView('list');
+    setStatus('all');
+    setPage(1);
+    setReloadToken((value) => value + 1);
+  };
+
+  const renderActions = (appointment: AppointmentWithRelations) =>
+    isOpen(appointment) && canEdit ? (
+      <button type="button" className={buttons.text} onClick={() => openForm({ appointment })}>
+        Editar
+      </button>
+    ) : null;
+
+  if (form && user) {
+    return (
+      <AgendaCanvas>
+        <AppointmentForm
+          user={user}
+          appointment={form.appointment}
+          initialDay={form.day}
+          onClose={() => setForm(null)}
+          onSaved={saved}
+        />
+      </AgendaCanvas>
+    );
+  }
+
   return (
     <AgendaCanvas>
       <AgendaSection
         title="Mis citas"
         subtitle="Agenda, cambia o cancela las citas de tus mascotas."
+        notice={notice}
+        action={
+          canBook && (
+            <button type="button" className={buttons.primaryOnPage} onClick={() => openForm({})}>
+              Agendar cita
+            </button>
+          )
+        }
       >
         <FilterChips label="Vista" options={VIEWS} value={view} onChange={setView} />
 
@@ -60,7 +116,11 @@ export default function AppointmentsPage() {
           className="flex flex-col gap-5 transition-opacity duration-150 ease-out-strong md:gap-6 starting:opacity-0"
         >
           {view === 'calendar' ? (
-            <AppointmentCalendar appointments={appointments} />
+            <AppointmentCalendar
+              appointments={appointments}
+              renderActions={renderActions}
+              onBook={canBook ? (day) => openForm({ day }) : undefined}
+            />
           ) : (
             <>
               <FilterChips
@@ -79,7 +139,11 @@ export default function AppointmentsPage() {
                 ) : (
                   <ul className="flex flex-col gap-3">
                     {visible.map((appointment) => (
-                      <AppointmentRow key={appointment.id} appointment={appointment} />
+                      <AppointmentRow
+                        key={appointment.id}
+                        appointment={appointment}
+                        actions={renderActions(appointment)}
+                      />
                     ))}
                   </ul>
                 )}

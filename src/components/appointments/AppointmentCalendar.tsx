@@ -7,6 +7,7 @@ import { buttons, pageText, surface } from '@/components/agenda/styles';
 import {
   addDays,
   addMonths,
+  formatDayMonth,
   formatMonthTitle,
   formatWeekdayDate,
   formatWeekTitle,
@@ -33,8 +34,11 @@ const ARROW =
 export function AppointmentCalendar({
   appointments,
   renderActions,
+  onBook,
 }: {
   appointments: AppointmentWithRelations[];
+  /** Agendar en el día elegido (móvil). Sin permiso no llega. */
+  onBook?: (day: Date) => void;
   renderActions?: (appointment: AppointmentWithRelations) => React.ReactNode;
 }) {
   const [cursor, setCursor] = useState(() => new Date());
@@ -123,7 +127,18 @@ export function AppointmentCalendar({
           {formatWeekdayDate(selectedDay)}
         </h2>
         {dayAppointments.length === 0 ? (
-          <p className={`text-sm ${pageText.secondary}`}>No hay citas este día.</p>
+          <>
+            <p className={`text-sm ${pageText.secondary}`}>No hay citas este día.</p>
+            {onBook && selectedDay >= addDays(new Date(), -1) && (
+              <button
+                type="button"
+                onClick={() => onBook(selectedDay)}
+                className={`${buttons.outline} dark:border-cream-100 dark:text-cream-100 dark:hover:bg-navy-700`}
+              >
+                Agendar el {formatDayMonth(selectedDay)}
+              </button>
+            )}
+          </>
         ) : (
           <ul className="flex flex-col gap-3">
             {dayAppointments.map((appointment) => (

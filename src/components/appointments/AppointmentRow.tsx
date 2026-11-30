@@ -5,7 +5,13 @@ import { petName, withVet } from './appointment-display';
 import { StatusBadge } from './StatusBadge';
 
 /** Fila de la lista. En móvil los datos se apilan. */
-export function AppointmentRow({ appointment }: { appointment: AppointmentWithRelations }) {
+export function AppointmentRow({
+  appointment,
+  actions,
+}: {
+  appointment: AppointmentWithRelations;
+  actions?: React.ReactNode;
+}) {
   const date = new Date(appointment.appointmentDate);
   const time = formatTime(date);
 
@@ -21,6 +27,9 @@ export function AppointmentRow({ appointment }: { appointment: AppointmentWithRe
         </p>
       </div>
       <StatusBadge status={appointment.status} />
+      {actions && (
+        <div className="flex flex-wrap items-center gap-1 md:w-[260px] md:justify-end">{actions}</div>
+      )}
     </li>
   );
 }

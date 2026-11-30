@@ -75,3 +75,22 @@ export function formatWeekTitle(days: Date[]): string {
   const start = first.getMonth() === last.getMonth() ? String(first.getDate()) : formatDayMonth(first);
   return `${start} al ${formatDayMonth(last)}`;
 }
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** Valor para <input type="date">: 'AAAA-MM-DD' en hora local. */
+export function toDateInput(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Valor para <input type="time">: 'HH:mm'. */
+export function toTimeInput(date: Date): string {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Une los dos campos en una fecha local. Devuelve null si no es válida. */
+export function fromInputs(day: string, time: string): Date | null {
+  if (!day || !time) return null;
+  const date = new Date(`${day}T${time}`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}

@@ -68,3 +68,10 @@ export function monthWeeks(date: Date): Date[][] {
 
   return weeks;
 }
+
+/** '30 de noviembre al 6 de diciembre', o '7 al 13 de diciembre'. */
+export function formatWeekTitle(days: Date[]): string {
+  const [first, last] = [days[0], days[days.length - 1]];
+  const start = first.getMonth() === last.getMonth() ? String(first.getDate()) : formatDayMonth(first);
+  return `${start} al ${formatDayMonth(last)}`;
+}

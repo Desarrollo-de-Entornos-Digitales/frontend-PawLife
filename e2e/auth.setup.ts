@@ -5,9 +5,11 @@ import { expect, test as setup } from '@playwright/test';
 const authFile = 'playwright/.auth/user.json';
 
 setup('authenticate test user', async ({ page }) => {
-  const email = process.env.E2E_EMAIL ?? 'e2e.juliana@pawlife.test';
-  const password = process.env.E2E_PASSWORD ?? 'PawLife123!';
+const password = process.env.E2E_PASSWORD;
 
+if (!password) {
+  throw new Error('Falta configurar la variable de entorno E2E_PASSWORD');
+}
   await page.goto('/login');
   await page.getByLabel(/^Correo electrónico/).fill(email);
   await page.getByLabel(/^Contraseña/).fill(password);

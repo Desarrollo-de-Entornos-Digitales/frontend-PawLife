@@ -3,14 +3,19 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { Backdrop } from '@/components/layout/Backdrop';
+import { DeletePetModal } from '@/components/pets/DeletePetModal';
 import { EditPetForm, type EditPetSubmitPayload } from '@/components/pets/EditPetForm';
 import { Alert, Skeleton } from '@/components/ui';
 import { usePet } from '@/hooks/usePet';
 import { ApiError } from '@/lib/api';
+import { hasPermission, isVeterinarian } from '@/lib/permissions';
 import { petsService } from '@/services/pets.service';
 import { useNotificationsStore } from '@/store/notifications.store';
 
-const SHELL = 'mx-auto w-full max-w-4xl px-4 py-6 sm:px-6';
+const CONTAINER = 'relative z-10 mx-auto w-full max-w-5xl px-4 py-6 sm:px-6';
+const GLASS =
+  'rounded-xl border border-white/60 bg-cream-50/70 p-5 backdrop-blur-sm dark:border-navy-300 dark:bg-white/10 sm:p-8';
 
 export default function EditPetPage() {
   const params = useParams<{ id: string }>();
@@ -23,6 +28,9 @@ export default function EditPetPage() {
   const [weightLoadedFor, setWeightLoadedFor] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     if (petId === null) return;
@@ -40,7 +48,7 @@ export default function EditPetPage() {
 
   if (petId === null) {
     return (
-      <div className={SHELL}>
+      <div className={CONTAINER}>
         <Alert tone="error">El identificador de la mascota no es válido.</Alert>
       </div>
     );
@@ -48,16 +56,20 @@ export default function EditPetPage() {
 
   if (loading || weightLoadedFor !== petId) {
     return (
-      <div className={`${SHELL} space-y-4`}>
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-8 w-56" />
-        <div className="grid gap-6 rounded-xl border border-navy-100 bg-white p-6 md:grid-cols-[240px_1fr]">
-          <Skeleton className="aspect-square w-full rounded-xl" />
-          <div className="space-y-4">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-2/3" />
+      <div className="relative flex flex-1 flex-col overflow-hidden bg-cream-100 dark:bg-navy-900">
+        <Backdrop />
+        <div className={`${CONTAINER} space-y-4`}>
+          <Skeleton className="h-5 w-40" />
+          <div className={GLASS}>
+            <div className="grid gap-6 rounded-xl border border-navy-100 bg-white p-6 md:grid-cols-[180px_1fr]">
+              <Skeleton className="aspect-square w-full rounded-xl" />
+              <div className="space-y-4">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-2/3" />
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -66,32 +78,40 @@ export default function EditPetPage() {
 
   if (error) {
     return (
-      <div className={`${SHELL} space-y-4`}>
-        <Link href="/feed" className="inline-block text-sm text-navy-500 hover:text-navy-900 dark:text-navy-100">
-          ← Volver al feed
-        </Link>
-        <Alert tone="error">{error}</Alert>
+      <div className="relative flex flex-1 flex-col overflow-hidden bg-cream-100 dark:bg-navy-900">
+        <Backdrop />
+        <div className={`${CONTAINER} space-y-4`}>
+          <Link href="/feed" className="inline-block text-sm text-navy-500 hover:text-navy-900 dark:text-navy-100">
+            ← Volver al feed
+          </Link>
+          <Alert tone="error">{error}</Alert>
+        </div>
       </div>
     );
   }
 
   if (!pet) {
     return (
-      <div className={`${SHELL} space-y-4`}>
-        <Link href="/feed" className="inline-block text-sm text-navy-500 hover:text-navy-900 dark:text-navy-100">
-          ← Volver al feed
-        </Link>
-        <Alert tone="info">No encontramos esta mascota.</Alert>
+      <div className="relative flex flex-1 flex-col overflow-hidden bg-cream-100 dark:bg-navy-900">
+        <Backdrop />
+        <div className={`${CONTAINER} space-y-4`}>
+          <Link href="/feed" className="inline-block text-sm text-navy-500 hover:text-navy-900 dark:text-navy-100">
+            ← Volver al feed
+          </Link>
+          <Alert tone="info">No encontramos esta mascota.</Alert>
+        </div>
       </div>
     );
   }
+
+  const canEditWeight = isVeterinarian() || hasPermission('CREATE_WEIGHT_RECORD');
 
   const handleSubmit = async (payload: EditPetSubmitPayload) => {
     setSaving(true);
     setSubmitError(null);
     try {
       await petsService.update(pet.id, payload.pet);
-      if (payload.weightKg !== undefined && payload.weightKg !== initialWeight) {
+      if (canEditWeight && payload.weightKg !== undefined && payload.weightKg !== initialWeight) {
         await petsService.recordWeight(pet.id, payload.weightKg);
       }
       useNotificationsStore.getState().addNotification('success', 'Mascota actualizada');
@@ -105,32 +125,69 @@ export default function EditPetPage() {
     }
   };
 
+  const handleDelete = async () => {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await petsService.delete(pet.id);
+      useNotificationsStore.getState().addNotification('success', `${pet.name} fue eliminada`);
+      router.replace('/feed');
+    } catch (err: unknown) {
+      const msg = err instanceof ApiError ? err.message : 'No se pudo eliminar la mascota.';
+      setDeleteError(msg);
+      useNotificationsStore.getState().addNotification('error', msg);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const canDelete = hasPermission('DELETE_PET');
+
   return (
-    <div className="flex-1 bg-cream-100 dark:bg-navy-900">
-      <div className={`${SHELL} space-y-5`}>
+    <div className="relative flex flex-1 flex-col overflow-hidden bg-cream-100 dark:bg-navy-900">
+      <Backdrop />
+
+      <div className={`${CONTAINER} space-y-4`}>
         <Link
           href={`/pets/${pet.id}`}
           className="inline-block text-sm text-navy-500 hover:text-navy-900 dark:text-navy-100 dark:hover:text-cream-100"
         >
-          ← Volver a {pet.name}
+          ← Volver al detalle de {pet.name}
         </Link>
 
-        <header>
-          <h1 className="font-display text-[32px] font-semibold leading-tight text-navy-900 dark:text-cream-100">
-            Editar a {pet.name}
-          </h1>
-          <p className="mt-1 text-sm text-navy-500 dark:text-navy-100">
-            Actualiza los datos generales y el peso actual de tu mascota.
-          </p>
-        </header>
+        <div className={GLASS}>
+          <EditPetForm
+            key={`${pet.id}-${initialWeight ?? 'none'}`}
+            pet={pet}
+            initialWeight={initialWeight}
+            canEditWeight={canEditWeight}
+            saving={saving}
+            error={submitError}
+            onSubmit={handleSubmit}
+            dangerAction={
+              canDelete ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setConfirmDelete(true);
+                  }}
+                  className="rounded-full px-4 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-100 dark:text-red-300 dark:hover:bg-navy-700"
+                >
+                  Eliminar mascota
+                </button>
+              ) : undefined
+            }
+          />
+        </div>
 
-        <EditPetForm
-          key={`${pet.id}-${initialWeight ?? 'none'}`}
-          pet={pet}
-          initialWeight={initialWeight}
-          saving={saving}
-          error={submitError}
-          onSubmit={handleSubmit}
+        <DeletePetModal
+          open={confirmDelete}
+          petName={pet.name}
+          deleting={deleting}
+          error={deleteError}
+          onClose={() => setConfirmDelete(false)}
+          onConfirm={handleDelete}
         />
       </div>
     </div>

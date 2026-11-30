@@ -1,5 +1,6 @@
 import { api } from '@/lib/api';
 import type { Paginated, PageParams } from '@/types/api';
+import type { User } from '@/types/auth';
 import type { CreatePetInput, Pet, PetFilters, UpdatePetInput } from '@/types/pet';
 
 /** Corta la lista completa en páginas. Sin `page` la devuelve entera. */
@@ -97,4 +98,12 @@ export const petsService = {
       weightKg,
       measurementDate: new Date().toISOString().slice(0, 10),
     }),
+
+  /** GET /users — lista dueños disponibles para que un veterinario asigne mascota. */
+  listOwners: async (): Promise<User[]> => {
+    const users = await api.get<User[]>('/users');
+    return Array.isArray(users)
+      ? users.filter((u) => u.role?.name === 'owner')
+      : [];
+  },
 };

@@ -17,6 +17,7 @@ export interface AlbumBookProps {
   spreadIndex: number;
   onPrevSpread: () => void;
   onNextSpread: () => void;
+  onSelectSpread: (index: number) => void;
   canPrev: boolean;
   canNext: boolean;
   totalSpreads: number;
@@ -26,8 +27,8 @@ export interface AlbumBookProps {
 }
 
 /**
- * Libro abierto de dos páginas para el álbum de fotos.
- * En modo oscuro el álbum permanece claro, tal como indica el prototipo de Figma.
+ * Libro abierto de dos páginas para el álbum de fotos, fiel al Figma.
+ * En modo oscuro el álbum permanece claro, tal como indica el prototipo.
  */
 export function AlbumBook({
   petName,
@@ -37,6 +38,7 @@ export function AlbumBook({
   spreadIndex,
   onPrevSpread,
   onNextSpread,
+  onSelectSpread,
   canPrev,
   canNext,
   totalSpreads,
@@ -56,6 +58,7 @@ export function AlbumBook({
   const start = spreadIndex * 2;
   const leftItem = slots[start] ?? null;
   const rightItem = slots[start + 1] ?? null;
+  const isEmpty = slots.length === 0;
 
   const renderSlot = (item: SlotItem | null, isRightPage: boolean) => {
     if (item?.kind === 'photo') {
@@ -72,8 +75,11 @@ export function AlbumBook({
     if (item?.kind === 'optimistic') {
       return <OptimisticPolaroid upload={item.upload} petName={petName} />;
     }
-    if (!isRightPage && uploadSlot) {
-      return uploadSlot;
+    if (isEmpty && !isRightPage) {
+      return uploadSlot ?? <EmptyAlbumFrame petName={petName} />;
+    }
+    if (isEmpty && isRightPage) {
+      return <EmptyAlbumFrame petName={petName} />;
     }
     if (isRightPage && leftItem && uploadSlot) {
       return uploadSlot;
@@ -83,45 +89,83 @@ export function AlbumBook({
 
   return (
     <div className="space-y-4">
-      <div className="relative rounded-xl border border-cream-300 bg-cream-50 p-5 text-navy-900 shadow-card sm:p-8">
-        {/* Lomo central del libro en escritorio */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-6 left-1/2 hidden w-px -translate-x-1/2 bg-cream-300 md:block"
-        />
-
-        <div className="grid gap-6 md:grid-cols-2 md:gap-10">
-          <div className="flex min-h-[320px] items-center justify-center rounded-lg bg-white p-4 shadow-card">
-            {renderSlot(leftItem, false)}
-          </div>
-
-          <div className="flex min-h-[320px] items-center justify-center rounded-lg bg-white p-4 shadow-card">
-            {renderSlot(rightItem, true)}
-          </div>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-center gap-4">
+      <div className="relative flex items-center gap-3">
         <button
           type="button"
           onClick={onPrevSpread}
           disabled={!canPrev}
           aria-label="Página anterior del álbum"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-navy-100 bg-white text-navy-900 transition-colors hover:border-navy-300 disabled:cursor-not-allowed disabled:opacity-40"
+          className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy-900 text-cream-100 shadow-card transition-colors hover:bg-navy-700 disabled:cursor-not-allowed disabled:bg-navy-100 disabled:text-navy-300 sm:flex"
         >
           <ChevronIcon direction="prev" />
         </button>
 
-        <span className="text-sm font-medium text-navy-500 dark:text-navy-100">
-          Página {spreadIndex + 1} de {totalSpreads}
-        </span>
+        <div className="relative flex-1 rounded-xl border border-cream-300 bg-cream-50 p-5 text-navy-900 shadow-card sm:p-8">
+          {/* Lomo central del libro en escritorio */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-6 left-1/2 hidden w-px -translate-x-1/2 bg-cream-300 md:block"
+          />
+
+          <div className="grid gap-6 md:grid-cols-2 md:gap-10">
+            <div className="flex min-h-[320px] items-center justify-center rounded-lg bg-white p-4 shadow-card">
+              {renderSlot(leftItem, false)}
+            </div>
+
+            <div className="flex min-h-[320px] items-center justify-center rounded-lg bg-white p-4 shadow-card">
+              {renderSlot(rightItem, true)}
+            </div>
+          </div>
+        </div>
 
         <button
           type="button"
           onClick={onNextSpread}
           disabled={!canNext}
           aria-label="Página siguiente del álbum"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-navy-100 bg-white text-navy-900 transition-colors hover:border-navy-300 disabled:cursor-not-allowed disabled:opacity-40"
+          className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy-900 text-cream-100 shadow-card transition-colors hover:bg-navy-700 disabled:cursor-not-allowed disabled:bg-navy-100 disabled:text-navy-300 sm:flex"
+        >
+          <ChevronIcon direction="next" />
+        </button>
+      </div>
+
+      {/* Puntos de página en escritorio + flechas compactas en móvil */}
+      <div className="flex items-center justify-center gap-4">
+        <button
+          type="button"
+          onClick={onPrevSpread}
+          disabled={!canPrev}
+          aria-label="Página anterior"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-navy-900 text-cream-100 disabled:bg-navy-100 disabled:text-navy-300 sm:hidden"
+        >
+          <ChevronIcon direction="prev" />
+        </button>
+
+        <div className="flex items-center gap-2" role="tablist" aria-label="Páginas del álbum">
+          {Array.from({ length: totalSpreads }).map((_, index) => {
+            const active = index === spreadIndex;
+            return (
+              <button
+                key={index}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={`Ir a página ${index + 1}`}
+                onClick={() => onSelectSpread(index)}
+                className={`h-2.5 w-2.5 rounded-full transition-colors ${
+                  active ? 'bg-navy-900 dark:bg-cream-100' : 'bg-navy-300/60 hover:bg-navy-500'
+                }`}
+              />
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={onNextSpread}
+          disabled={!canNext}
+          aria-label="Página siguiente"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-navy-900 text-cream-100 disabled:bg-navy-100 disabled:text-navy-300 sm:hidden"
         >
           <ChevronIcon direction="next" />
         </button>
@@ -220,6 +264,40 @@ function OptimisticPolaroid({
         <p className="text-xs text-navy-500">Guardando en el álbum</p>
       </figcaption>
     </figure>
+  );
+}
+
+function EmptyAlbumFrame({ petName }: { petName: string }) {
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-navy-300 bg-cream-50/50 p-6 text-center">
+      <CameraIllustration />
+      <p className="font-display text-base font-medium text-navy-900">
+        Aún no hay recuerdos de {petName}
+      </p>
+      <p className="text-xs text-navy-500">
+        Usa el marco de «Agregar foto» para guardar su primera polaroid.
+      </p>
+    </div>
+  );
+}
+
+function CameraIllustration() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="44"
+      height="44"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="text-navy-300"
+    >
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+      <circle cx="12" cy="13" r="3" />
+    </svg>
   );
 }
 

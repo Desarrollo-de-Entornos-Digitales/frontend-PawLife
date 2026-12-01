@@ -1,9 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+/* eslint-disable @next/next/no-img-element */
+
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Alert, Button, EmptyState, Pagination, Skeleton } from '@/components/ui';
+import { Button, EmptyState, Pagination, Skeleton } from '@/components/ui';
+import { PageBackground } from '@/components/ui/PageBackground';
 import { MedicationForm, type MedicationFormValues } from '@/components/medications/MedicationForm';
 import { MedicationRow } from '@/components/medications/MedicationRow';
 import { useMedications } from '@/hooks/useMedications';
@@ -25,8 +28,32 @@ const FILTERS: { label: string; value: Filter }[] = [
 
 const BACK_LINK = 'text-sm text-navy-500 hover:text-navy-900 dark:text-cream-100';
 
+// Las ilustraciones ya viven en public/agenda, con versión clara y oscura.
+const CAT_EMPTY = { light: '/agenda/sleeping-cat.png', dark: '/agenda/sleeping-cat-dark.png' };
+const CAT_ERROR = { light: '/agenda/alert-cat.png', dark: '/agenda/alert-cat-dark.png' };
+
 function notify(kind: 'success' | 'error', message: string) {
     useNotificationsStore.getState().addNotification(kind, message);
+}
+
+/** Fondo del Figma + contenido centrado. Lo usan la lista y el formulario. */
+function PageShell({ children }: { children: ReactNode }) {
+    return (
+    <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden bg-cream-100 dark:bg-navy-900">
+        <PageBackground />
+        <main className="relative z-10 mx-auto max-w-5xl space-y-6 p-6">{children}</main>
+    </div>
+    );
+}
+
+/** Gato de los estados vacío y error: muestra la versión según el tema. */
+function StateCat({ light, dark }: { light: string; dark: string }) {
+    return (
+    <>
+        <img alt="" src={light} className="mx-auto h-36 w-auto dark:hidden" />
+        <img alt="" src={dark} className="mx-auto hidden h-36 w-auto dark:block" />
+    </>
+    );
 }
 
 export default function MedicationsPage() {
@@ -49,7 +76,13 @@ export default function MedicationsPage() {
   // El catálogo solo lo necesita quien puede registrar.
     useEffect(() => {
     if (!canCreate) return;
-    medicationsService.catalog().then(setCatalog).catch(() => setCatalog([]));
+    medicationsService
+        .catalog()
+        .then(setCatalog)
+        .catch((err: unknown) => {
+        setCatalog([]);
+        notify('error', err instanceof ApiError ? err.message : 'No se pudo cargar el catálogo de medicamentos');
+        });
     }, [canCreate]);
 
     function changeFilter(next: Filter) {
@@ -97,11 +130,11 @@ export default function MedicationsPage() {
   // En Figma el formulario es una pantalla aparte.
     if (canCreate && showForm) {
     return (
-        <main className="mx-auto max-w-4xl space-y-6 p-6">
+        <PageShell>
         <button type="button" onClick={() => setShowForm(false)} className={BACK_LINK}>
             ← Volver a medicamentos
         </button>
-        <section className="rounded-xl bg-white/10 p-4 sm:p-10">
+        <section className="rounded-[9px] bg-white/10 p-4 sm:p-10">
             <MedicationForm
             petName={pet?.name}
             catalog={catalog}
@@ -110,7 +143,7 @@ export default function MedicationsPage() {
             onCancel={() => setShowForm(false)}
             />
         </section>
-        </main>
+        </PageShell>
     );
     }
 
@@ -121,12 +154,12 @@ export default function MedicationsPage() {
     ) : undefined;
 
     return (
-    <main className="mx-auto max-w-4xl space-y-6 p-6">
+    <PageShell>
         <Link href={`/pets/${petId}`} className={BACK_LINK}>
         ← Volver al detalle de {pet?.name ?? 'la mascota'}
         </Link>
 
-        <section className="space-y-6 rounded-xl bg-white/10 p-8">
+        <section className="min-h-[630px] space-y-6 rounded-[9px] bg-white/10 px-8 pb-10 pt-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
             <h1 className="font-display text-[32px] font-semibold leading-10 text-navy-900 dark:text-cream-100">
@@ -167,16 +200,25 @@ export default function MedicationsPage() {
         )}
 
         {error && (
-            <div className="space-y-3">
-            <Alert tone="error">{error}</Alert>
-            <Button variant="outline" onClick={reload}>
-                Reintentar
-            </Button>
+            <div className="space-y-4">
+            <StateCat {...CAT_ERROR} />
+            <EmptyState
+                title="No pudimos cargar la lista"
+                description={error}
+                action={
+                <Button variant="outline" onClick={reload}>
+                    Reintentar
+                </Button>
+                }
+            />
             </div>
         )}
 
         {!loading && !error && items.length === 0 && (
+            <div className="space-y-4">
+            <StateCat {...CAT_EMPTY} />
             <EmptyState title="Esta mascota aún no tiene medicamentos registrados." action={addButton} />
+            </div>
         )}
 
         {!loading && !error && items.length > 0 && (
@@ -191,6 +233,6 @@ export default function MedicationsPage() {
             <Pagination page={page} totalPages={meta.totalPages} total={meta.total} limit={meta.limit} onPageChange={setPage} />
         )}
         </section>
-    </main>
+        </PageShell>
     );
 }

@@ -1,5 +1,6 @@
 import { readTokenPayload } from './session';
 
+
 /**
  * Permisos del usuario, leídos del JWT.
  * El backend firma `permissions` como un arreglo de nombres

@@ -1,4 +1,5 @@
 import type { AvatarProps } from '@/components/types';
+import { PhotoImg } from './PhotoImg';
 
 /** Avatar: muestra la foto si hay, y si no las iniciales del nombre. */
 const SIZES: Record<NonNullable<AvatarProps['size']>, string> = {
@@ -19,16 +20,12 @@ function initials(name: string): string {
 export function Avatar({ name, src, size = 'md' }: AvatarProps) {
   const base = `inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gold-100 font-medium text-navy-900 ${SIZES[size]}`;
 
-  if (src) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt={name} className={`${base} object-cover`} />
-    );
-  }
-
-  return (
+  // Iniciales: se usan sin foto y también cuando la foto no carga.
+  const fallback = (
     <span className={base} aria-label={name} role="img">
       {initials(name)}
     </span>
   );
+
+  return <PhotoImg src={src} alt={name} className={`${base} object-cover`} fallback={fallback} />;
 }

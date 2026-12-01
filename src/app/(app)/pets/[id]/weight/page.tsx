@@ -6,16 +6,17 @@ import { AgendaCanvas, AgendaSection } from '@/components/agenda/AgendaScreen';
 import { FilterChips } from '@/components/agenda/FilterChips';
 import { ListSkeleton } from '@/components/agenda/ListSkeleton';
 import { StateMessage } from '@/components/agenda/StateMessage';
-import { buttons, surface } from '@/components/agenda/styles';
+import { buttons, pageText, surface } from '@/components/agenda/styles';
 import { BackLink } from '@/components/layout/BackLink';
 import { Pagination } from '@/components/ui';
 import { WeightChart } from '@/components/weight/WeightChart';
 import { WeightForm } from '@/components/weight/WeightForm';
 import { WeightRow } from '@/components/weight/WeightRow';
 import { WeightStats } from '@/components/weight/WeightStats';
-import { inRange, withDeltas, type WeightRange } from '@/components/weight/weight-display';
+import { formatKg, inRange, latestRecord, withDeltas, type WeightRange } from '@/components/weight/weight-display';
 import { usePet } from '@/hooks/usePet';
 import { useWeightRecords } from '@/hooks/useWeightRecords';
+import { formatDay } from '@/lib/day';
 import { hasPermission } from '@/lib/permissions';
 
 const RANGES: readonly { value: WeightRange; label: string }[] = [
@@ -25,7 +26,7 @@ const RANGES: readonly { value: WeightRange; label: string }[] = [
 ];
 
 // El backend no pagina /weight-records, así que se pagina aquí.
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 6;
 
 /** Peso de una mascota: tarjetas, gráfica e historial. Solo consultar y crear. */
 export default function PetWeightPage() {
@@ -82,30 +83,34 @@ export default function PetWeightPage() {
   }
 
   const entries = withDeltas(records);
+  const latest = latestRecord(records);
   const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const visible = entries.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
     <AgendaCanvas>
-      <BackLink href={`/pets/${petId}`}>Volver al detalle de {petName}</BackLink>
-
       <AgendaSection
+        back={<BackLink href={`/pets/${petId}`}>Volver al detalle de {petName}</BackLink>}
         title={`Peso de ${petName}`}
-        subtitle="Cómo ha cambiado su peso con el tiempo."
+        subtitle={
+          latest
+            ? `Último registro: ${formatKg(latest.weightKg)} · ${formatDay(latest.measurementDate)}`
+            : 'Cómo ha cambiado su peso con el tiempo.'
+        }
         notice={notice}
         action={
           canCreate &&
           !error && (
             <button
               type="button"
-              className={buttons.primaryOnPage}
+              className={buttons.gold}
               onClick={() => {
                 setNotice(null);
                 setCreating(true);
               }}
             >
-              Registrar peso
+              + Registrar peso
             </button>
           )
         }
@@ -141,9 +146,14 @@ export default function PetWeightPage() {
               <WeightChart records={inRange(records, range)} ideal={null} />
             </section>
 
-            <section className={`flex flex-col gap-3 p-3 md:p-6 ${surface}`}>
-              <h2 className="font-display text-xl font-medium leading-7">Historial</h2>
-              <ul className="flex flex-col gap-3">
+            <section className="flex flex-col gap-2.5">
+              <header className="flex items-baseline gap-2">
+                <h2 className={`font-display text-xl font-medium leading-7 ${pageText.title}`}>Historial de registros</h2>
+                <span className={`text-xs ${pageText.secondary}`}>
+                  {entries.length} {entries.length === 1 ? 'registro' : 'registros'}
+                </span>
+              </header>
+              <ul className="flex flex-col gap-2.5">
                 {visible.map((entry) => (
                   <WeightRow key={entry.record.id} entry={entry} />
                 ))}

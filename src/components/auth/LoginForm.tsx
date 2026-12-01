@@ -3,11 +3,15 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Alert, Button, InputPassword, InputText } from '@/components/ui';
+import { AuthCard } from '@/components/auth/AuthCard';
+import { RoleSelector } from '@/components/auth/RoleSelector';
 import { useAuth } from '@/hooks/useAuth';
+import type { RoleName } from '@/types/auth';
 
 /** Formulario de inicio de sesión. */
 export function LoginForm() {
-    const { login, submitting, error } = useAuth();
+    const { login, submitting, error, clearError } = useAuth();
+    const [role, setRole] = useState<RoleName>('owner');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [touched, setTouched] = useState(false);
@@ -20,41 +24,65 @@ export function LoginForm() {
     event.preventDefault();
     setTouched(true);
     if (!email.includes('@') || password.length < 6) return;
-    await login({ email, password });
+    await login({ email, password }, role);
     };
 
     return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <AuthCard
+        title="Inicia sesión"
+        subtitle={role === 'owner' ? 'Ingresa para cuidar a tus mascotas' : 'Ingresa para atender a tus pacientes'}
+    >
+        <form onSubmit={onSubmit} className="space-y-4">
         {error && <Alert tone="error">{error}</Alert>}
 
+        <RoleSelector
+            value={role}
+            onChange={(next) => {
+                setRole(next);
+                clearError();
+            }}
+            disabled={submitting}
+        />
+
         <InputText
-        label="Correo"
-        name="email"
-        value={email}
-        onChange={setEmail}
-        placeholder="tu@correo.com"
-        error={emailError}
-        required
+            label="Correo electrónico"
+            name="email"
+            type="email"
+            value={email}
+            onChange={setEmail}
+            placeholder="tucorreo@ejemplo.com"
+            error={emailError}
+            required
         />
         <InputPassword
-        label="Contraseña"
-        name="password"
-        value={password}
-        onChange={setPassword}
-        error={passwordError}
-        required
+            label="Contraseña"
+            name="password"
+            value={password}
+            onChange={setPassword}
+            error={passwordError}
+            required
         />
 
-        <Button type="submit" loading={submitting}>
-        Iniciar sesión
-        </Button>
+        <div className="pt-2">
+            <Button type="submit" loading={submitting} fullWidth>
+            Iniciar sesión
+            </Button>
+        </div>
 
-        <p className="text-sm text-gray-600">
-        ¿No tienes cuenta?{' '}
-        <Link href="/register" className="font-medium text-gray-900 underline">
-            Crear una
-        </Link>
+        {/* El registro público solo crea cuentas de dueño. */}
+        <p className="text-center text-sm text-navy-500">
+            {role === 'owner' ? (
+            <>
+                ¿No tienes cuenta?{' '}
+                <Link href="/register" className="font-semibold text-gold-600 hover:text-gold-500">
+                Regístrate
+                </Link>
+            </>
+            ) : (
+            'Las cuentas de veterinario las activa un administrador.'
+            )}
         </p>
-    </form>
+        </form>
+    </AuthCard>
     );
 }

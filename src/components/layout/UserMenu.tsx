@@ -18,10 +18,11 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-full p-1 hover:bg-navy-50"
+        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition-colors hover:bg-navy-50"
       >
         <Avatar name={user.name} size="sm" />
         <span className="hidden text-sm text-navy-700 sm:inline">{user.name}</span>
+        <ChevronDown />
       </button>
 
       {open && (
@@ -45,5 +46,14 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Flecha del menú, como en el prototipo. */
+function ChevronDown() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="hidden text-navy-500 sm:block">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   );
 }

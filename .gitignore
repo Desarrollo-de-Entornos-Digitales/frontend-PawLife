@@ -42,3 +42,8 @@ next-env.d.ts
 
 # Sí versionamos el ejemplo de variables
 !.env.example
+
+# playwright
+playwright/.auth/
+/playwright-report/
+/test-results/

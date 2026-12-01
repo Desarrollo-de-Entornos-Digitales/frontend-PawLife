@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { petsService } from '@/services/pets.service';
+import { petsService, subscribePetsChanged } from '@/services/pets.service';
 import { ApiError } from '@/lib/api';
 import type { PageMeta } from '@/types/api';
 import type { Pet, PetSex, PetSpecies } from '@/types/pet';
@@ -10,8 +10,12 @@ interface UsePetsParams {
   name?: string;
   species?: PetSpecies;
   sex?: PetSex;
+  /** Solo las mascotas de esta persona. */
+  ownerId?: number;
   page: number;
   limit?: number;
+  /** Cambiar este número vuelve a pedir el listado (tras crear una mascota). */
+  reloadToken?: number;
 }
 
 /** Resultado ya resuelto, junto con la petición a la que corresponde. */
@@ -33,11 +37,16 @@ interface Settled {
  * de forma síncrona, que es lo que prohíbe la regla de lint
  * react-hooks/set-state-in-effect (provoca renders en cascada).
  */
-export function usePets({ name, species, sex, page, limit = 9 }: UsePetsParams) {
+export function usePets({ name, species, sex, ownerId, page, limit = 9, reloadToken = 0 }: UsePetsParams) {
   const [settled, setSettled] = useState<Settled | null>(null);
+  const [mutationVersion, setMutationVersion] = useState(0);
+
+  useEffect(() => {
+    return subscribePetsChanged(() => setMutationVersion((v) => v + 1));
+  }, []);
 
   // Identifica la petición actual. Si cambia, lo guardado ya no sirve.
-  const key = `${name ?? ''}|${species ?? ''}|${sex ?? ''}|${page}|${limit}`;
+  const key = `${name ?? ''}|${species ?? ''}|${sex ?? ''}|${ownerId ?? ''}|${page}|${limit}|${reloadToken}|${mutationVersion}`;
 
   useEffect(() => {
     // `cancelled` evita pintar la respuesta de una petición vieja
@@ -45,7 +54,7 @@ export function usePets({ name, species, sex, page, limit = 9 }: UsePetsParams) 
     let cancelled = false;
 
     petsService
-      .list({ name, species, sex, page, limit })
+      .list({ name, species, sex, ownerId, page, limit })
       .then((result) => {
         if (!cancelled) setSettled({ key, items: result.items, meta: result.meta, error: null });
       })
@@ -62,7 +71,7 @@ export function usePets({ name, species, sex, page, limit = 9 }: UsePetsParams) 
     return () => {
       cancelled = true;
     };
-  }, [key, name, species, sex, page, limit]);
+  }, [key, name, species, sex, ownerId, page, limit, reloadToken]);
 
   const loading = settled?.key !== key;
 

@@ -29,6 +29,9 @@ export interface Photo {
   id: number;
   filename: string;
   url: string;
+  description?: string | null;
+  takenAt?: string | null;
+  createdAt?: string;
 }
 
 /**
@@ -41,4 +44,35 @@ export interface PetFilters {
   sex?: PetSex;
   ownerId?: number;
   active?: boolean;
+}
+
+/**
+ * Cuerpo para crear una mascota (POST /pets).
+ *
+ * El backend recibe este endpoint como multipart/form-data, porque el mismo
+ * controlador acepta fotos. `ownerId` es obligatorio y sale del usuario en
+ * sesión; el resto de campos son opcionales.
+ */
+export interface CreatePetInput {
+  name: string;
+  species: PetSpecies;
+  ownerId: number;
+  breed?: string;
+  sex?: PetSex;
+  birthDate?: string;
+}
+
+/**
+ * Cuerpo para actualizar una mascota (PATCH /pets/:id).
+ * También viaja como multipart/form-data porque permite adjuntar foto.
+ */
+export interface UpdatePetInput {
+  name?: string;
+  species?: PetSpecies;
+  ownerId?: number;
+  breed?: string;
+  sex?: PetSex;
+  birthDate?: string;
+  active?: boolean;
+  photo?: File;
 }

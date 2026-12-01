@@ -21,3 +21,35 @@ export interface Appointment {
   createdAt: string;
   updatedAt: string;
 }
+
+/** Cita tal como llega de GET /appointments, con la mascota y el veterinario. */
+export interface AppointmentWithRelations extends Appointment {
+  pet?: { id: number; name: string };
+  vet?: { userId: number; specialty?: string | null; user?: { name: string } };
+}
+
+/** Filtros que acepta GET /appointments. */
+export interface AppointmentFilters {
+  petId?: number;
+  vetId?: number;
+  status?: AppointmentStatus;
+  from?: string;
+  to?: string;
+}
+
+/** Cuerpo de POST /appointments. `vetId` es el id de usuario del veterinario. */
+export interface CreateAppointmentInput {
+  petId: number;
+  vetId: number;
+  appointmentDate: string;
+  reason: string;
+}
+
+/** Cuerpo de PATCH /appointments/:id: solo lo que cambia. */
+export type UpdateAppointmentInput = Partial<
+  CreateAppointmentInput & {
+    status: AppointmentStatus;
+    diagnosis: string;
+    instructions: string;
+  }
+>;

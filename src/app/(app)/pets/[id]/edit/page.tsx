@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Backdrop } from '@/components/layout/Backdrop';
+import { AgendaCanvas, AgendaTop } from '@/components/agenda/AgendaScreen';
+import { glassPanel } from '@/components/agenda/styles';
+import { BackLink } from '@/components/layout/BackLink';
 import { DeletePetModal } from '@/components/pets/DeletePetModal';
 import { EditPetForm, type EditPetSubmitPayload } from '@/components/pets/EditPetForm';
 import { Alert, Skeleton } from '@/components/ui';
@@ -13,9 +14,8 @@ import { hasPermission, isVeterinarian } from '@/lib/permissions';
 import { petsService } from '@/services/pets.service';
 import { useNotificationsStore } from '@/store/notifications.store';
 
-const CONTAINER = 'relative z-10 mx-auto w-full max-w-5xl px-4 py-6 sm:px-6';
-const GLASS =
-  'rounded-xl border border-white/60 bg-cream-50/70 p-5 backdrop-blur-sm dark:border-navy-300 dark:bg-white/10 sm:p-8';
+// Panel de vidrio centrado con la tarjeta del formulario, como en el Figma.
+const PANEL = `md:min-h-[630px] md:px-8 md:py-10 ${glassPanel}`;
 
 export default function EditPetPage() {
   const params = useParams<{ id: string }>();
@@ -48,59 +48,41 @@ export default function EditPetPage() {
 
   if (petId === null) {
     return (
-      <div className={CONTAINER}>
+      <AgendaCanvas>
         <Alert tone="error">El identificador de la mascota no es válido.</Alert>
-      </div>
+      </AgendaCanvas>
     );
   }
 
   if (loading || weightLoadedFor !== petId) {
     return (
-      <div className="relative flex flex-1 flex-col overflow-hidden bg-cream-100 dark:bg-navy-900">
-        <Backdrop />
-        <div className={`${CONTAINER} space-y-4`}>
+      <AgendaCanvas>
+        <AgendaTop>
           <Skeleton className="h-5 w-40" />
-          <div className={GLASS}>
-            <div className="grid gap-6 rounded-xl border border-navy-100 bg-white p-6 md:grid-cols-[180px_1fr]">
-              <Skeleton className="aspect-square w-full rounded-xl" />
-              <div className="space-y-4">
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-2/3" />
-              </div>
+        </AgendaTop>
+        <div className={PANEL}>
+          <div className="grid gap-6 rounded-xl border border-navy-100 bg-white p-6 md:grid-cols-[180px_1fr]">
+            <Skeleton className="aspect-square w-full rounded-xl" />
+            <div className="space-y-4">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-2/3" />
             </div>
           </div>
         </div>
-      </div>
+      </AgendaCanvas>
     );
   }
 
-  if (error) {
+  if (error || !pet) {
     return (
-      <div className="relative flex flex-1 flex-col overflow-hidden bg-cream-100 dark:bg-navy-900">
-        <Backdrop />
-        <div className={`${CONTAINER} space-y-4`}>
-          <Link href="/feed" className="inline-block text-sm text-navy-500 hover:text-navy-900 dark:text-navy-100">
-            ← Volver al feed
-          </Link>
-          <Alert tone="error">{error}</Alert>
-        </div>
-      </div>
-    );
-  }
-
-  if (!pet) {
-    return (
-      <div className="relative flex flex-1 flex-col overflow-hidden bg-cream-100 dark:bg-navy-900">
-        <Backdrop />
-        <div className={`${CONTAINER} space-y-4`}>
-          <Link href="/feed" className="inline-block text-sm text-navy-500 hover:text-navy-900 dark:text-navy-100">
-            ← Volver al feed
-          </Link>
-          <Alert tone="info">No encontramos esta mascota.</Alert>
-        </div>
-      </div>
+      <AgendaCanvas>
+        <AgendaTop>
+          <BackLink href="/feed">Volver a mis mascotas</BackLink>
+        </AgendaTop>
+        <Alert tone={error ? 'error' : 'info'}>{error ?? 'No encontramos esta mascota.'}</Alert>
+      </AgendaCanvas>
     );
   }
 
@@ -144,18 +126,12 @@ export default function EditPetPage() {
   const canDelete = hasPermission('DELETE_PET');
 
   return (
-    <div className="relative flex flex-1 flex-col overflow-hidden bg-cream-100 dark:bg-navy-900">
-      <Backdrop />
+    <AgendaCanvas>
+        <AgendaTop>
+          <BackLink href={`/pets/${pet.id}`}>Volver al detalle de {pet.name}</BackLink>
+        </AgendaTop>
 
-      <div className={`${CONTAINER} space-y-4`}>
-        <Link
-          href={`/pets/${pet.id}`}
-          className="inline-block text-sm text-navy-500 hover:text-navy-900 dark:text-navy-100 dark:hover:text-cream-100"
-        >
-          ← Volver al detalle de {pet.name}
-        </Link>
-
-        <div className={GLASS}>
+        <div className={PANEL}>
           <EditPetForm
             key={`${pet.id}-${initialWeight ?? 'none'}`}
             pet={pet}
@@ -189,7 +165,6 @@ export default function EditPetPage() {
           onClose={() => setConfirmDelete(false)}
           onConfirm={handleDelete}
         />
-      </div>
-    </div>
+    </AgendaCanvas>
   );
 }

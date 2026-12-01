@@ -54,7 +54,8 @@ export function RegisterForm() {
         title="Crea tu cuenta"
         subtitle="Empieza a llevar el historial de tu mascota"
     >
-        <form onSubmit={onSubmit} className="space-y-4">
+        {/* noValidate: los errores los muestra la app en español, no el aviso nativo del navegador. */}
+        <form onSubmit={onSubmit} noValidate className="space-y-4">
         {error && <Alert tone="error">{error}</Alert>}
 
         <InputText

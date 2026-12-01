@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Backdrop } from '@/components/layout/Backdrop';
+import { AgendaCanvas, AgendaTop } from '@/components/agenda/AgendaScreen';
+import { glassPanel, pageText } from '@/components/agenda/styles';
+import { BackLink } from '@/components/layout/BackLink';
 import { AlbumBook, type OptimisticUpload } from '@/components/pets/AlbumBook';
 import { Alert, Button, Skeleton } from '@/components/ui';
 import { usePet } from '@/hooks/usePet';
@@ -13,9 +14,8 @@ import { ApiError } from '@/lib/api';
 import { photosService } from '@/services/photos.service';
 import { useNotificationsStore } from '@/store/notifications.store';
 
-const CONTAINER = 'relative z-10 mx-auto w-full max-w-5xl px-4 py-6 sm:px-6';
-const GLASS =
-  'space-y-5 rounded-xl border border-white/60 bg-cream-50/70 p-5 backdrop-blur-sm dark:border-navy-300 dark:bg-white/10 sm:p-8';
+// Panel de vidrio de 943 x 630 que envuelve el libro, como en el Figma.
+const PANEL = `space-y-5 md:min-h-[630px] md:p-8 ${glassPanel}`;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 export default function PetAlbumPage() {
@@ -43,76 +43,72 @@ export default function PetAlbumPage() {
 
   if (petId === null) {
     return (
-      <div className={CONTAINER}>
+      <AgendaCanvas>
         <Alert tone="error">El identificador de la mascota no es válido.</Alert>
-      </div>
+      </AgendaCanvas>
     );
   }
 
   if (petLoading || photosLoading) {
     return (
-      <div className="relative flex flex-1 flex-col overflow-hidden bg-cream-100 dark:bg-navy-900">
-        <Backdrop />
-        <div className={`${CONTAINER} space-y-4`}>
+      <AgendaCanvas>
+        <AgendaTop>
           <Skeleton className="h-5 w-36" />
-          <div className={GLASS}>
-            <Skeleton className="h-8 w-64" />
-            <div className="grid gap-6 rounded-xl border border-cream-300 bg-cream-50 p-6 md:grid-cols-2">
-              <Skeleton className="h-80 w-full rounded-lg" />
-              <Skeleton className="h-80 w-full rounded-lg" />
-            </div>
+        </AgendaTop>
+        <div className={PANEL}>
+          <Skeleton className="h-8 w-64" />
+          <div className="grid gap-6 rounded-xl border border-cream-300 bg-cream-50 p-6 md:grid-cols-2">
+            <Skeleton className="h-80 w-full rounded-lg" />
+            <Skeleton className="h-80 w-full rounded-lg" />
           </div>
         </div>
-      </div>
+      </AgendaCanvas>
     );
   }
 
   const error = petError ?? photosError;
   if (error) {
     return (
-      <div className="relative flex flex-1 flex-col overflow-hidden bg-cream-100 dark:bg-navy-900">
-        <Backdrop />
-        <div className={`${CONTAINER} space-y-4`}>
-          <Link href="/feed" className="inline-block text-sm text-navy-500 hover:text-navy-900 dark:text-navy-100">
-            ← Volver al feed
-          </Link>
-          <div className={GLASS}>
-            <h1 className="font-display text-[32px] font-semibold leading-tight text-navy-900 dark:text-cream-100">
-              Álbum de fotos
-            </h1>
-            <div className="grid gap-6 rounded-xl border border-cream-300 bg-cream-50 p-8 text-navy-900 shadow-card md:grid-cols-2">
-              <div className="flex min-h-[260px] items-center justify-center rounded-lg bg-white p-6">
-                <Image
-                  src="/pets/album-error-cat.svg"
-                  alt="No pudimos cargar el álbum"
-                  width={160}
-                  height={141}
-                  loading="eager"
-                  style={{ width: '160px', height: 'auto' }}
-                  className="object-contain"
-                />
-              </div>
-              <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-lg bg-white p-6 text-center">
-                <p className="font-display text-xl font-medium text-navy-900">
-                  No pudimos cargar el álbum
-                </p>
-                <p className="text-sm text-navy-500">{error}</p>
-                <Button variant="primary" onClick={() => setReloadToken((v) => v + 1)}>
-                  Reintentar
-                </Button>
-              </div>
+      <AgendaCanvas>
+        <AgendaTop>
+          <BackLink href="/feed">Volver a mis mascotas</BackLink>
+        </AgendaTop>
+        <div className={PANEL}>
+          <h1 className={`font-display text-[32px] font-semibold leading-tight ${pageText.title}`}>
+            Álbum de fotos
+          </h1>
+          <div className="grid gap-6 rounded-xl border border-cream-300 bg-cream-50 p-8 text-navy-900 shadow-card md:grid-cols-2">
+            <div className="flex min-h-[260px] items-center justify-center rounded-lg bg-white p-6">
+              <Image
+                src="/pets/album-error-cat.svg"
+                alt="No pudimos cargar el álbum"
+                width={160}
+                height={141}
+                loading="eager"
+                style={{ width: '160px', height: 'auto' }}
+                className="object-contain"
+              />
+            </div>
+            <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-lg bg-white p-6 text-center">
+              <p className="font-display text-xl font-medium text-navy-900">
+                No pudimos cargar el álbum
+              </p>
+              <p className="text-sm text-navy-500">{error}</p>
+              <Button variant="primary" onClick={() => setReloadToken((v) => v + 1)}>
+                Reintentar
+              </Button>
             </div>
           </div>
         </div>
-      </div>
+      </AgendaCanvas>
     );
   }
 
   if (!pet) {
     return (
-      <div className={CONTAINER}>
+      <AgendaCanvas>
         <Alert tone="info">No encontramos esta mascota.</Alert>
-      </div>
+      </AgendaCanvas>
     );
   }
 
@@ -215,45 +211,38 @@ export default function PetAlbumPage() {
   );
 
   return (
-    <div className="relative flex flex-1 flex-col overflow-hidden bg-cream-100 dark:bg-navy-900">
-      <Backdrop />
+    <AgendaCanvas>
+      <AgendaTop>
+        <BackLink href={`/pets/${pet.id}`}>Volver al detalle de {pet.name}</BackLink>
+      </AgendaTop>
 
-      <div className={`${CONTAINER} space-y-4`}>
-        <Link
-          href="/feed"
-          className="inline-block text-sm text-navy-500 hover:text-navy-900 dark:text-navy-100 dark:hover:text-cream-100"
-        >
-          ← Volver al feed
-        </Link>
+      <div className={PANEL}>
+        <header>
+          <h1 className={`font-display text-[32px] font-semibold leading-tight ${pageText.title}`}>
+            Álbum de {pet.name}
+          </h1>
+          <p className={`mt-1 text-sm ${pageText.secondary}`}>
+            {photos.length} {photos.length === 1 ? 'foto' : 'fotos'} · Página {safeSpread + 1} de {totalSpreads}
+          </p>
+        </header>
 
-        <div className={GLASS}>
-          <header>
-            <h1 className="font-display text-[32px] font-semibold leading-tight text-navy-900 dark:text-cream-100">
-              Álbum de {pet.name}
-            </h1>
-            <p className="mt-1 text-sm text-navy-500 dark:text-navy-100">
-              {photos.length} {photos.length === 1 ? 'foto' : 'fotos'} · Página {safeSpread + 1} de {totalSpreads}
-            </p>
-          </header>
-
-          <AlbumBook
-            petName={pet.name}
-            photos={photos}
-            optimisticUpload={optimisticUpload}
-            justUploadedId={justUploadedId}
-            spreadIndex={safeSpread}
-            onPrevSpread={() => setSpreadIndex((p) => Math.max(0, p - 1))}
-            onNextSpread={() => setSpreadIndex((p) => Math.min(totalSpreads - 1, p + 1))}
-            onSelectSpread={setSpreadIndex}
-            canPrev={safeSpread > 0}
-            canNext={safeSpread < totalSpreads - 1}
-            totalSpreads={totalSpreads}
-            uploadSlot={!optimisticUpload ? uploadSlot : undefined}
-            onDeletePhoto={handleDeletePhoto}
-            deletingId={deletingId}
-          />
-        </div>
+        <AlbumBook
+          petName={pet.name}
+          photos={photos}
+          optimisticUpload={optimisticUpload}
+          justUploadedId={justUploadedId}
+          spreadIndex={safeSpread}
+          onPrevSpread={() => setSpreadIndex((p) => Math.max(0, p - 1))}
+          onNextSpread={() => setSpreadIndex((p) => Math.min(totalSpreads - 1, p + 1))}
+          onSelectSpread={setSpreadIndex}
+          canPrev={safeSpread > 0}
+          canNext={safeSpread < totalSpreads - 1}
+          totalSpreads={totalSpreads}
+          uploadSlot={!optimisticUpload ? uploadSlot : undefined}
+          onDeletePhoto={handleDeletePhoto}
+          deletingId={deletingId}
+        />
       </div>
-    </div>
+    </AgendaCanvas>
   );
 }

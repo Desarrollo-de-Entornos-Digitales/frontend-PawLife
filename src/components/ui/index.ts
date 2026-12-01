@@ -9,5 +9,6 @@ export { InputPassword } from './InputPassword';
 export { InputText } from './InputText';
 export { InputSelect } from './InputSelect';
 export { Alert } from './Alert';
-export { EmptyState } from './EmptyState';
 export { Pagination } from './Pagination';
+export { StatCard } from './StatCard';
+export { EmptyState } from './EmptyState';

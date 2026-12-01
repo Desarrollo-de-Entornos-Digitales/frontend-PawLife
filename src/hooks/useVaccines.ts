@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -7,66 +6,51 @@ import { ApiError } from '@/lib/api';
 import type { Vaccine } from '@/types/vaccine';
 
 interface Settled {
-  key: number;
-  request: number;
+  key: string;
   vaccines: Vaccine[];
   error: string | null;
 }
 
-export function useVaccines(petId: number | null) {
+/**
+ * Carga las vacunas de una mascota.
+ *
+ * `reloadToken` sirve para volver a pedirlas (tras registrar una o al pulsar
+ * «Reintentar»): cambia la clave de la petición. `loading` se deriva de la
+ * clave, no es un estado, para no llamar setState dentro del efecto.
+ */
+export function useVaccines(petId: number | null, reloadToken = 0) {
   const [settled, setSettled] = useState<Settled | null>(null);
-  const [refreshCount, setRefreshCount] = useState(0);
+  const key = petId === null ? '' : `${petId}|${reloadToken}`;
 
   useEffect(() => {
     if (petId === null) return;
 
     let cancelled = false;
-    const currentPetId = petId;
-    const currentRequest = refreshCount;
 
     vaccinesService
-      .listByPet(currentPetId)
+      .listByPet(petId)
       .then((vaccines) => {
-        if (!cancelled) {
-          setSettled({
-            key: currentPetId,
-            request: currentRequest,
-            vaccines,
-            error: null,
-          });
-        }
+        if (!cancelled) setSettled({ key, vaccines, error: null });
       })
       .catch((err: unknown) => {
-        if (!cancelled) {
-          setSettled({
-            key: currentPetId,
-            request: currentRequest,
-            vaccines: [],
-            error:
-              err instanceof ApiError
-                ? err.message
-                : 'No se pudieron cargar las vacunas.',
-          });
-        }
+        if (cancelled) return;
+        setSettled({
+          key,
+          vaccines: [],
+          error: err instanceof ApiError ? err.message : 'No se pudieron cargar las vacunas.',
+        });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [petId, refreshCount]);
+  }, [petId, key]);
 
-  const loading =
-    petId !== null &&
-    (settled?.key !== petId || settled?.request !== refreshCount);
+  const loading = petId !== null && settled?.key !== key;
 
   return {
-    vaccines:
-      settled?.key === petId ? settled.vaccines : [],
+    vaccines: settled?.vaccines ?? [],
     loading,
-    error:
-      loading || settled?.key !== petId
-        ? null
-        : settled.error,
-    refetch: () => setRefreshCount((count) => count + 1),
+    error: loading ? null : settled?.error ?? null,
   };
 }

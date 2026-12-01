@@ -7,7 +7,14 @@ import type { PaginationProps } from '@/components/types';
  * los números al centro con elipsis cuando hay muchas páginas, y debajo el
  * texto de cuántos registros se están mostrando.
  */
-export function Pagination({ page, totalPages, total, limit, onPageChange }: PaginationProps) {
+export function Pagination({
+  page,
+  totalPages,
+  total,
+  limit,
+  onPageChange,
+  onCard = false,
+}: PaginationProps) {
   if (totalPages <= 1) return null;
 
   const from = limit ? (page - 1) * limit + 1 : null;
@@ -36,8 +43,10 @@ export function Pagination({ page, totalPages, total, limit, onPageChange }: Pag
               aria-label={`Página ${item}`}
               className={`h-10 min-w-[40px] rounded-lg px-3 text-sm font-medium transition-colors duration-150 ease-out ${
                 item === page
-                  ? 'bg-navy-900 text-cream-100 dark:bg-cream-100 dark:text-navy-900'
-                  : 'border border-navy-100 bg-white text-navy-900 hover:border-navy-300 dark:border-navy-300 dark:bg-navy-900 dark:text-cream-100'
+                  ? `bg-navy-900 text-cream-100 ${onCard ? '' : 'dark:bg-cream-100 dark:text-navy-900'}`
+                  : `border border-navy-100 bg-white text-navy-900 hover:border-navy-300 ${
+                      onCard ? '' : 'dark:border-navy-300 dark:bg-navy-900 dark:text-cream-100'
+                    }`
               }`}
             >
               {item}
@@ -53,7 +62,7 @@ export function Pagination({ page, totalPages, total, limit, onPageChange }: Pag
       </div>
 
       {from !== null && to !== null && total !== undefined && (
-        <p className="text-center text-sm text-navy-500 dark:text-navy-100">
+        <p className={`text-center text-sm text-navy-500 ${onCard ? '' : 'dark:text-navy-100'}`}>
           Mostrando {from}–{to} de {total}
         </p>
       )}

@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AppointmentList } from '@/components/appointments/AppointmentList';
+import { PetMedicationList } from '@/components/medications/PetMedicationList';
 import { VaccineList } from '@/components/vaccines/VaccineList';
 import { Avatar, Badge, Card, CardBody, CardHeader } from '@/components/ui';
 import { ageInYears, formatDate, SEX_LABEL, SPECIES_LABEL } from '@/lib/formatters';
 import { petsService } from '@/services/pets.service';
 import type { Pet } from '@/types/pet';
 
-/** Detalle de una mascota: sus datos más sus vacunas y sus citas. */
+/** Detalle de una mascota: sus datos, vacunas, citas y medicamentos. */
 export function PetDetail({ pet }: { pet: Pet }) {
   const age = ageInYears(pet.birthDate);
   const photo = pet.photos?.[0]?.url;
@@ -96,10 +97,12 @@ export function PetDetail({ pet }: { pet: Pet }) {
       </Card>
 
       {/* Las dos features que arman Jisell y Luisa se montan aquí. */}
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <VaccineList petId={pet.id} />
         <AppointmentList petId={pet.id} />
       </div>
+
+      <PetMedicationList petId={pet.id} />
     </div>
   );
 }

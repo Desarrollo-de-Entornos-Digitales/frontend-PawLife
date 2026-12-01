@@ -191,6 +191,7 @@ export default function RemindersPage() {
                     total={filtered.length}
                     limit={PAGE_SIZE}
                     onPageChange={setPage}
+                    onCard
                   />
                 </div>
               </div>

@@ -2,10 +2,13 @@ import Link from 'next/link';
 import { ageInYears, SEX_LABEL, SPECIES_LABEL } from '@/lib/formatters';
 import type { Pet } from '@/types/pet';
 
+const PHOTO_PILL =
+  'inline-flex items-center gap-1.5 rounded-full border border-navy-100 bg-white/95 px-3 py-1 text-xs font-semibold text-navy-900 shadow-card transition-colors hover:bg-cream-100';
+
 /**
  * Tarjeta de una mascota en el feed, siguiendo el prototipo: foto arriba con
- * acceso directo al álbum, y debajo el nombre, la especie con el sexo, la raza
- * con la edad y los botones de peso y editar.
+ * los accesos a peso y álbum, y debajo el nombre, la especie con el sexo, la
+ * raza con la edad y el botón de editar.
  */
 export function PetCard({ pet }: { pet: Pet }) {
   const photo = pet.photos?.[0]?.url;
@@ -17,7 +20,7 @@ export function PetCard({ pet }: { pet: Pet }) {
 
   return (
     <article className="group overflow-hidden rounded-xl bg-white shadow-card transition-[transform,box-shadow] duration-200 ease-[var(--ease-out-strong)] hover:-translate-y-0.5 hover:shadow-card-hover">
-      <div className="relative aspect-[389/165] w-full overflow-hidden bg-navy-50">
+      <div className="relative aspect-[279/150] w-full overflow-hidden bg-navy-50">
         <Link
           href={`/pets/${pet.id}`}
           tabIndex={-1}
@@ -38,17 +41,20 @@ export function PetCard({ pet }: { pet: Pet }) {
           )}
         </Link>
 
-        <Link
-          href={`/pets/${pet.id}/album`}
-          aria-label={`Álbum de ${pet.name}`}
-          className="absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full border border-navy-100 bg-white/95 px-3 py-1 text-xs font-semibold text-navy-900 shadow-card transition-colors hover:bg-cream-100"
-        >
-          <BookIcon />
-          <span>Álbum</span>
-        </Link>
+        {/* Accesos directos sobre la foto: peso y álbum. */}
+        <div className="absolute right-3 top-3 z-10 flex gap-1.5">
+          <Link href={`/pets/${pet.id}/weight`} aria-label={`Peso de ${pet.name}`} className={PHOTO_PILL}>
+            <ScaleIcon />
+            <span>Peso</span>
+          </Link>
+          <Link href={`/pets/${pet.id}/album`} aria-label={`Álbum de ${pet.name}`} className={PHOTO_PILL}>
+            <BookIcon />
+            <span>Álbum</span>
+          </Link>
+        </div>
       </div>
 
-      <div className="space-y-2 px-5 py-4">
+      <div className="space-y-2 p-4">
         <Link
           href={`/pets/${pet.id}`}
           className="block font-display text-xl font-semibold leading-tight text-navy-900 transition-colors hover:text-navy-700"
@@ -67,24 +73,14 @@ export function PetCard({ pet }: { pet: Pet }) {
 
         <div className="flex items-center justify-between gap-2 pt-0.5">
           <p className="min-w-0 truncate text-sm text-navy-500">{meta || 'Sin raza registrada'}</p>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Link
-              href={`/pets/${pet.id}/weight`}
-              aria-label={`Peso de ${pet.name}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-navy-100 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-900 transition-colors hover:bg-gold-100"
-            >
-              <ScaleIcon />
-              <span>Peso</span>
-            </Link>
-            <Link
-              href={`/pets/${pet.id}/edit`}
-              aria-label={`Editar ${pet.name}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-navy-100 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-900 transition-colors hover:bg-gold-100"
-            >
-              <PencilIcon />
-              <span>Editar</span>
-            </Link>
-          </div>
+          <Link
+            href={`/pets/${pet.id}/edit`}
+            aria-label={`Editar ${pet.name}`}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-navy-100 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-900 transition-colors hover:bg-gold-100"
+          >
+            <PencilIcon />
+            <span>Editar</span>
+          </Link>
         </div>
       </div>
     </article>

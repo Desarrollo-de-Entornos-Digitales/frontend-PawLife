@@ -1,297 +1,187 @@
-
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { useParams } from 'next/navigation';
-import { useAuth } from '@/hooks/useAuth';
+import { useParams, useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { AgendaCanvas, AgendaSection } from '@/components/agenda/AgendaScreen';
+import { FilterChips } from '@/components/agenda/FilterChips';
+import { ListSkeleton } from '@/components/agenda/ListSkeleton';
+import { StateMessage } from '@/components/agenda/StateMessage';
+import { buttons, surface } from '@/components/agenda/styles';
+import { BackLink } from '@/components/layout/BackLink';
+import { Pagination } from '@/components/ui';
+import { VaccineForm } from '@/components/vaccines/VaccineForm';
+import { VaccineRow } from '@/components/vaccines/VaccineRow';
+import { VaccineSummary } from '@/components/vaccines/VaccineSummary';
+import { sortVaccines, summarize, vaccineStatus, type VaccineStatus } from '@/components/vaccines/vaccine-display';
+import { usePet } from '@/hooks/usePet';
 import { useVaccines } from '@/hooks/useVaccines';
-import { vaccinesService } from '@/services/vaccines.service';
-import { ApiError } from '@/lib/api';
-import { VaccineItem } from '@/components/vaccines/VaccineItem';
+import { useSessionStore } from '@/store/session.store';
 
-type Filter = 'all' | 'upcoming' | 'overdue' | 'withoutNextDose';
+type StatusFilter = VaccineStatus | 'all';
 
-export default function VaccinesPage() {
+const FILTERS: readonly { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: 'Todas' },
+  { value: 'applied', label: 'Aplicadas' },
+  { value: 'upcoming', label: 'Próximas' },
+  { value: 'overdue', label: 'Vencidas' },
+  { value: 'pending', label: 'Pendientes' },
+];
+
+// El backend no pagina /vaccines, así que se pagina aquí.
+const PAGE_SIZE = 5;
+
+/** Vacunas de una mascota. El veterinario registra; el dueño solo consulta. */
+export default function PetVaccinesPage() {
+  const router = useRouter();
   const params = useParams<{ id: string }>();
-  const petId = Number(params.id);
+  const parsed = Number(params.id);
+  const petId = Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 
-  const { user } = useAuth();
-  const { vaccines, loading, error, refetch } = useVaccines(
-    Number.isInteger(petId) && petId > 0 ? petId : null
-  );
+  const user = useSessionStore((s) => s.user);
+  // Ocultar el botón es experiencia de usuario; quien protege es el backend (403).
+  const canCreate = user?.role.name === 'veterinarian';
 
-  const [filter, setFilter] = useState<Filter>('all');
-  const [showForm, setShowForm] = useState(false);
-  const [name, setName] = useState('');
-  const [applicationDate, setApplicationDate] = useState('');
-  const [nextDoseDate, setNextDoseDate] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [reloadToken, setReloadToken] = useState(0);
+  const { pet } = usePet(petId);
+  const { vaccines, loading, error } = useVaccines(petId, reloadToken);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [filter, setFilter] = useState<StatusFilter>('all');
+  const [page, setPage] = useState(1);
 
-  const isOverdue = (date: string | null) =>
-    date !== null && new Date(date) < today;
+  const petName = pet?.name ?? 'tu mascota';
+  const reload = () => setReloadToken((value) => value + 1);
 
-  const isUpcoming = (date: string | null) =>
-    date !== null && new Date(date) >= today;
-
-  const overdueVaccines = vaccines.filter((v) =>
-    isOverdue(v.nextDoseDate)
-  );
-
-  const upcomingVaccines = vaccines.filter((v) =>
-    isUpcoming(v.nextDoseDate)
-  );
-
-  const nextVaccine = [...upcomingVaccines].sort(
-    (a, b) =>
-      new Date(a.nextDoseDate!).getTime() -
-      new Date(b.nextDoseDate!).getTime()
-  )[0];
-
-  const filteredVaccines = vaccines.filter((vaccine) => {
-    if (filter === 'upcoming') return isUpcoming(vaccine.nextDoseDate);
-    if (filter === 'overdue') return isOverdue(vaccine.nextDoseDate);
-    if (filter === 'withoutNextDose') return vaccine.nextDoseDate === null;
-    return true;
-  });
-
-  const filters: { label: string; value: Filter }[] = [
-    { label: 'Todas', value: 'all' },
-    { label: 'Próximas', value: 'upcoming' },
-    { label: 'Vencidas', value: 'overdue' },
-    { label: 'Sin próxima dosis', value: 'withoutNextDose' },
-  ];
-
-  const isVeterinarian = user?.role?.name === 'veterinarian';
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFormError('');
-    setSuccess('');
-
-    if (nextDoseDate && nextDoseDate <= applicationDate) {
-      setFormError(
-        'La próxima dosis debe ser posterior a la fecha de aplicación.'
-      );
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-
-      await vaccinesService.create({
-        name: name.trim(),
-        petId,
-        applicationDate,
-        ...(nextDoseDate ? { nextDoseDate } : {}),
-      });
-
-      setName('');
-      setApplicationDate('');
-      setNextDoseDate('');
-      setShowForm(false);
-      setSuccess('La vacuna se registró correctamente.');
-      refetch();
-    } catch (err) {
-      setFormError(
-        err instanceof ApiError
-          ? err.message
-          : 'No se pudo registrar la vacuna.'
-      );
-    } finally {
-      setSubmitting(false);
-    }
+  if (petId === null) {
+    return (
+      <AgendaCanvas>
+        <StateMessage
+          art="error"
+          title="Esta mascota no existe"
+          text="El enlace no es válido. Vuelve a tus mascotas y elige una."
+          actionLabel="Ir a mis mascotas"
+          onAction={() => router.push('/feed')}
+        />
+      </AgendaCanvas>
+    );
   }
 
-  if (!Number.isInteger(petId) || petId <= 0) {
-    return <p className="text-red-600">El identificador de la mascota no es válido.</p>;
+  if (creating) {
+    return (
+      <AgendaCanvas>
+        <VaccineForm
+          petId={petId}
+          petName={petName}
+          onClose={() => setCreating(false)}
+          onSaved={(message) => {
+            setCreating(false);
+            setNotice(message);
+            setFilter('all');
+            setPage(1);
+            reload();
+          }}
+        />
+      </AgendaCanvas>
+    );
   }
+
+  const summary = summarize(vaccines);
+  const sorted = sortVaccines(vaccines);
+  const filtered = filter === 'all' ? sorted : sorted.filter((vaccine) => vaccineStatus(vaccine) === filter);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const registerButton = canCreate && !error && (
+    <button type="button" className={buttons.primaryOnPage} onClick={() => { setNotice(null); setCreating(true); }}>
+      Registrar vacuna
+    </button>
+  );
 
   return (
-    <section className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-navy-900">Vacunas</h1>
-          <p className="mt-1 text-sm text-navy-500">
-            Historial de vacunación de tu mascota
-          </p>
-        </div>
+    <AgendaCanvas>
+      <BackLink href={`/pets/${petId}`}>Volver al detalle de {petName}</BackLink>
 
-        {isVeterinarian && (
-          <button
-            type="button"
-            onClick={() => {
-              setShowForm(!showForm);
-              setFormError('');
-              setSuccess('');
-            }}
-            className="rounded-xl bg-navy-700 px-4 py-2 text-sm font-semibold text-white hover:bg-navy-500"
-          >
-            {showForm ? 'Cancelar' : '+ Registrar vacuna'}
-          </button>
-        )}
-      </div>
+      <AgendaSection
+        title={`Vacunas de ${petName}`}
+        subtitle={
+          canCreate
+            ? 'Registra cada dosis para que el dueño no pierda el rastro.'
+            : 'El historial de vacunación y lo que viene.'
+        }
+        notice={notice}
+        action={registerButton}
+      >
+        {error ? (
+          <StateMessage
+            art="error"
+            title="No pudimos cargar las vacunas"
+            text="Revisa tu conexión e inténtalo de nuevo."
+            actionLabel="Reintentar"
+            onAction={reload}
+          />
+        ) : !loading && vaccines.length === 0 ? (
+          <StateMessage
+            art="empty"
+            title={`${petName} aún no tiene vacunas`}
+            text={
+              canCreate
+                ? 'Registra la primera para empezar su historial.'
+                : 'Cuando el veterinario registre una, aparecerá aquí.'
+            }
+            actionLabel={canCreate ? 'Registrar vacuna' : undefined}
+            onAction={() => setCreating(true)}
+          />
+        ) : (
+          <>
+            {!loading && (
+              <VaccineSummary
+                total={summary.total}
+                upToDate={summary.upToDate}
+                overdue={summary.overdue}
+                next={summary.next}
+              />
+            )}
 
-      {success && (
-        <p className="rounded-xl bg-green-50 p-3 text-sm text-green-700">
-          {success}
-        </p>
-      )}
-
-      {isVeterinarian && showForm && (
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4 rounded-2xl border border-navy-100 bg-white p-5 shadow-sm"
-        >
-          <h2 className="text-lg font-semibold text-navy-900">
-            Registrar vacuna
-          </h2>
-
-          <div className="space-y-1">
-            <label htmlFor="vaccine-name" className="text-sm font-medium">
-              Nombre de la vacuna
-            </label>
-            <input
-              id="vaccine-name"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ej. Rabia"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:border-blue-500"
+            <FilterChips
+              label="Filtrar por estado"
+              options={FILTERS}
+              value={filter}
+              onChange={(next) => {
+                setFilter(next);
+                setPage(1);
+              }}
             />
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="application-date" className="text-sm font-medium">
-                Fecha de aplicación
-              </label>
-              <input
-                id="application-date"
-                type="date"
-                required
-                value={applicationDate}
-                onChange={(e) => setApplicationDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2"
-              />
-            </div>
+            {loading ? (
+              <ListSkeleton label="Cargando las vacunas" />
+            ) : (
+              <div className={`flex flex-col gap-3 p-3 md:p-6 ${surface}`}>
+                {visible.length === 0 ? (
+                  <p className="py-6 text-center text-sm text-navy-500">No hay vacunas con este estado.</p>
+                ) : (
+                  <ul className="flex flex-col gap-3">
+                    {visible.map((vaccine) => (
+                      <VaccineRow key={vaccine.id} vaccine={vaccine} status={vaccineStatus(vaccine)} />
+                    ))}
+                  </ul>
+                )}
 
-            <div className="space-y-1">
-              <label htmlFor="next-dose" className="text-sm font-medium">
-                Próxima dosis (opcional)
-              </label>
-              <input
-                id="next-dose"
-                type="date"
-                min={applicationDate || undefined}
-                value={nextDoseDate}
-                onChange={(e) => setNextDoseDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2"
-              />
-            </div>
-          </div>
-
-          {formError && (
-            <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
-              {formError}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-xl bg-navy-700 px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            {submitting ? 'Guardando...' : 'Guardar vacuna'}
-          </button>
-        </form>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <article className="rounded-2xl border border-navy-100 bg-white p-5 shadow-sm">
-          <p className="text-sm text-navy-500">Vacunas registradas</p>
-          <p className="mt-2 text-3xl font-bold text-navy-900">
-            {vaccines.length}
-          </p>
-        </article>
-
-        <article className="rounded-2xl border border-navy-100 bg-white p-5 shadow-sm">
-          <p className="text-sm text-navy-500">Próximas dosis</p>
-          <p className="mt-2 text-3xl font-bold text-blue-600">
-            {upcomingVaccines.length}
-          </p>
-          {nextVaccine && (
-            <p className="mt-1 text-xs text-navy-500">
-              {nextVaccine.name}: {new Date(nextVaccine.nextDoseDate!).toLocaleDateString('es-CO')}
-            </p>
-          )}
-        </article>
-
-        <article className="rounded-2xl border border-navy-100 bg-white p-5 shadow-sm">
-          <p className="text-sm text-navy-500">Vacunas vencidas</p>
-          <p className="mt-2 text-3xl font-bold text-red-600">
-            {overdueVaccines.length}
-          </p>
-        </article>
-      </div>
-
-      <div className="space-y-4 rounded-2xl border border-navy-100 bg-white p-5 shadow-sm">
-        <div>
-          <h2 className="text-lg font-semibold text-navy-900">
-            Historial de vacunas
-          </h2>
-          <p className="text-sm text-navy-500">
-            Consulta las vacunas aplicadas y sus próximas dosis.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {filters.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => setFilter(item.value)}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                filter === item.value
-                  ? 'bg-navy-700 text-white'
-                  : 'bg-slate-100 text-navy-700 hover:bg-slate-200'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        {loading && (
-          <p className="py-6 text-center text-sm text-navy-500">
-            Cargando vacunas...
-          </p>
+                <div className="pt-3 empty:hidden">
+                  <Pagination
+                    page={currentPage}
+                    totalPages={totalPages}
+                    total={filtered.length}
+                    limit={PAGE_SIZE}
+                    onPageChange={setPage}
+                  />
+                </div>
+              </div>
+            )}
+          </>
         )}
-
-        {!loading && error && (
-          <p className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-
-        {!loading && !error && filteredVaccines.length === 0 && (
-          <p className="py-8 text-center text-sm text-navy-500">
-            No hay vacunas para mostrar en este filtro.
-          </p>
-        )}
-
-        {!loading && !error && filteredVaccines.length > 0 && (
-          <ul>
-            {filteredVaccines.map((vaccine) => (
-              <VaccineItem key={vaccine.id} vaccine={vaccine} />
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
+      </AgendaSection>
+    </AgendaCanvas>
   );
 }

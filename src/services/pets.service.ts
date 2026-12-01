@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { withMediaUrl } from '@/lib/media';
 import type { Paginated, PageParams } from '@/types/api';
 import type { User } from '@/types/auth';
 import type { CreatePetInput, Pet, PetFilters, UpdatePetInput } from '@/types/pet';
@@ -14,6 +15,15 @@ export function subscribePetsChanged(listener: () => void): () => void {
 
 function notifyPetsChanged(): void {
   petListeners.forEach((listener) => listener());
+}
+
+/**
+ * Deja las fotos listas para mostrarse: con la URL completa y la más reciente
+ * de primera, porque la interfaz usa photos[0] como foto principal.
+ */
+function withPhotos(pet: Pet): Pet {
+  const photos = [...(pet.photos ?? [])].sort((a, b) => b.id - a.id).map(withMediaUrl);
+  return { ...pet, photos };
 }
 
 /** Corta la lista completa en páginas. Sin `page` la devuelve entera. */
@@ -47,11 +57,13 @@ export const petsService = {
         limit: params.limit,
       },
     });
-    return Array.isArray(result) ? paginate(result, params) : result;
+    return Array.isArray(result)
+      ? paginate(result.map(withPhotos), params)
+      : { ...result, items: result.items.map(withPhotos) };
   },
 
   /** GET /pets/:id */
-  getById: (id: number) => api.get<Pet>(`/pets/${id}`),
+  getById: async (id: number) => withPhotos(await api.get<Pet>(`/pets/${id}`)),
 
   /**
    * POST /pets
@@ -69,7 +81,7 @@ export const petsService = {
     if (input.breed) form.append('breed', input.breed);
     if (input.sex) form.append('sex', input.sex);
     if (input.birthDate) form.append('birthDate', input.birthDate);
-    const created = await api.post<Pet>('/pets', form);
+    const created = withPhotos(await api.post<Pet>('/pets', form));
     notifyPetsChanged();
     return created;
   },
@@ -85,7 +97,7 @@ export const petsService = {
     if (input.birthDate) form.append('birthDate', input.birthDate);
     if (input.active !== undefined) form.append('active', String(input.active));
     if (input.photo) form.append('photos', input.photo);
-    const updated = await api.patch<Pet>(`/pets/${id}`, form);
+    const updated = withPhotos(await api.patch<Pet>(`/pets/${id}`, form));
     notifyPetsChanged();
     return updated;
   },

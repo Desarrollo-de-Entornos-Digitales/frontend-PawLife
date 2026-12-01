@@ -5,7 +5,7 @@ import type { Pet } from '@/types/pet';
 /**
  * Tarjeta de una mascota en el feed, siguiendo el prototipo: foto arriba con
  * acceso directo al álbum, y debajo el nombre, la especie con el sexo, la raza
- * con la edad y el botón de editar.
+ * con la edad y los botones de peso y editar.
  */
 export function PetCard({ pet }: { pet: Pet }) {
   const photo = pet.photos?.[0]?.url;
@@ -67,14 +67,24 @@ export function PetCard({ pet }: { pet: Pet }) {
 
         <div className="flex items-center justify-between gap-2 pt-0.5">
           <p className="min-w-0 truncate text-sm text-navy-500">{meta || 'Sin raza registrada'}</p>
-          <Link
-            href={`/pets/${pet.id}/edit`}
-            aria-label={`Editar ${pet.name}`}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-navy-100 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-900 transition-colors hover:bg-gold-100"
-          >
-            <PencilIcon />
-            <span>Editar</span>
-          </Link>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Link
+              href={`/pets/${pet.id}/weight`}
+              aria-label={`Peso de ${pet.name}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-navy-100 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-900 transition-colors hover:bg-gold-100"
+            >
+              <ScaleIcon />
+              <span>Peso</span>
+            </Link>
+            <Link
+              href={`/pets/${pet.id}/edit`}
+              aria-label={`Editar ${pet.name}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-navy-100 bg-navy-50 px-3 py-1 text-xs font-semibold text-navy-900 transition-colors hover:bg-gold-100"
+            >
+              <PencilIcon />
+              <span>Editar</span>
+            </Link>
+          </div>
         </div>
       </div>
     </article>
@@ -87,6 +97,17 @@ function BookIcon() {
     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
       <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+    </svg>
+  );
+}
+
+/** Ícono de balanza para el acceso al peso. */
+function ScaleIcon() {
+  return (
+    <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path d="M8 9a4 4 0 0 1 8 0" />
+      <path d="m12 9 2-2" />
     </svg>
   );
 }

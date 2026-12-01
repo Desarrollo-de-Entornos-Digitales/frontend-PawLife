@@ -10,4 +10,5 @@ export { InputText } from './InputText';
 export { InputSelect } from './InputSelect';
 export { Alert } from './Alert';
 export { Pagination } from './Pagination';
+export { StatCard } from './StatCard';
 export { EmptyState } from './EmptyState';

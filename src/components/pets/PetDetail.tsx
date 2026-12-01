@@ -44,6 +44,12 @@ export function PetDetail({ pet }: { pet: Pet }) {
             Álbum de fotos
           </Link>
           <Link
+            href={`/pets/${pet.id}/weight`}
+            className="rounded-full border border-navy-300 px-4 py-2 text-sm font-semibold text-navy-900 transition-colors hover:bg-navy-50 dark:border-cream-100 dark:text-cream-100 dark:hover:bg-navy-700"
+          >
+            Peso
+          </Link>
+          <Link
             href={`/pets/${pet.id}/edit`}
             className="rounded-full bg-gold-500 px-4 py-2 text-sm font-semibold text-navy-900 transition-colors hover:bg-gold-300 dark:bg-cream-100"
           >

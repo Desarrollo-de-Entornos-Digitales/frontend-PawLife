@@ -21,7 +21,7 @@ export function PetGrid({ pets, loading = false, onAddPet }: PetGridProps) {
       <div className={GRID}>
         {Array.from({ length: 3 }).map((_, index) => (
           <div key={index} className="overflow-hidden rounded-xl bg-white shadow-card">
-            <Skeleton className="aspect-[389/165] w-full rounded-none" />
+            <Skeleton className="aspect-[279/150] w-full rounded-none" />
             <div className="space-y-2.5 px-5 py-4">
               <Skeleton className="h-5 w-1/2" />
               <Skeleton className="h-4 w-2/3" />

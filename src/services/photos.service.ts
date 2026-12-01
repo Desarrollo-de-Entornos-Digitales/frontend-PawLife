@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { withMediaUrl } from '@/lib/media';
 import type { Photo } from '@/types/pet';
 
 export interface UploadPhotoInput {
@@ -20,17 +21,18 @@ export const photosService = {
     const raw = await api.get<Photo[] | { items: Photo[] }>('/photos', {
       query: { petId },
     });
-    return Array.isArray(raw) ? raw : raw?.items ?? [];
+    const photos = Array.isArray(raw) ? raw : raw?.items ?? [];
+    return photos.map(withMediaUrl);
   },
 
   /** POST /photos (multipart/form-data) */
-  upload: (input: UploadPhotoInput) => {
+  upload: async (input: UploadPhotoInput) => {
     const form = new FormData();
     form.append('petId', String(input.petId));
     form.append('photo', input.photo);
     if (input.description) form.append('description', input.description);
     if (input.takenAt) form.append('takenAt', input.takenAt);
-    return api.post<Photo>('/photos', form);
+    return withMediaUrl(await api.post<Photo>('/photos', form));
   },
 
   /** DELETE /photos/:id */

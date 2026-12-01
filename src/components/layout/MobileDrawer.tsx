@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { MedicationsPicker } from '@/components/medications/MedicationsPicker';
 import { Avatar } from '@/components/ui';
 import type { User } from '@/types/auth';
 import { isLinkActive, linksFor } from './nav-links';
@@ -25,6 +26,7 @@ export function MobileDrawer({
   onLogout,
 }: MobileDrawerProps) {
   const pathname = usePathname();
+  const [medicationsOpen, setMedicationsOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -40,7 +42,8 @@ export function MobileDrawer({
   return (
     <div
       aria-hidden={!open}
-      className={`fixed inset-0 z-50 md:hidden ${
+      inert={!open}
+      className={`fixed inset-0 z-50 lg:hidden ${
         open ? 'pointer-events-auto' : 'pointer-events-none'
       }`}
     >
@@ -80,9 +83,41 @@ export function MobileDrawer({
           </button>
         </div>
 
-        <nav aria-label="Navegación móvil" className="flex-1 space-y-1 px-4 py-5">
-          {linksFor(user).map(({ label, href }) => {
+        <nav aria-label="Navegación móvil" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-4 py-5">
+          {linksFor(user).map(({ label, href, menu }) => {
             const active = isLinkActive(pathname, href);
+
+            if (menu === 'medications') {
+              return (
+                <div key={href}>
+                  <button
+                    type="button"
+                    onClick={() => setMedicationsOpen((value) => !value)}
+                    aria-expanded={medicationsOpen}
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-[15px] font-medium transition-colors ${
+                      active
+                        ? 'bg-gold-100 text-navy-900 dark:bg-navy-700 dark:text-cream-100'
+                        : 'text-navy-700 hover:bg-navy-50 dark:text-cream-100 dark:hover:bg-navy-700'
+                    }`}
+                  >
+                    {label}
+                    <span aria-hidden="true">{medicationsOpen ? '−' : '+'}</span>
+                  </button>
+                  {open && medicationsOpen && (
+                    <div className="ml-3 mt-1 border-l border-navy-100 pl-1 dark:border-navy-500">
+                      <MedicationsPicker
+                        user={user}
+                        inDrawer
+                        onNavigate={() => {
+                          setMedicationsOpen(false);
+                          onClose();
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            }
 
             return (
               <Link

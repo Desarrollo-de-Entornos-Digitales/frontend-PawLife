@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AppointmentList } from '@/components/appointments/AppointmentList';
 import { surface } from '@/components/agenda/styles';
 import { PetMedicationList } from '@/components/medications/PetMedicationList';
+import { PhotoImg } from '@/components/ui/PhotoImg';
 import { VaccineList } from '@/components/vaccines/VaccineList';
 import { formatDayLong } from '@/lib/day';
 import { ageInYears, SEX_LABEL, SPECIES_LABEL } from '@/lib/formatters';
@@ -30,12 +31,12 @@ export function PetDetail({ pet }: { pet: Pet }) {
     <div className="flex flex-col gap-4 md:gap-6">
       <div className={`flex flex-col gap-5 p-4 md:flex-row md:items-center md:gap-6 md:p-6 ${surface}`}>
         <div className="flex h-[180px] w-full shrink-0 items-center justify-center overflow-hidden rounded-md bg-gold-100 md:size-[220px]">
-          {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt={pet.name} className="h-full w-full object-cover" />
-          ) : (
-            <Image src="/pets/edit-cat.svg" alt="" width={150} height={132} />
-          )}
+          <PhotoImg
+            src={photo}
+            alt={pet.name}
+            className="h-full w-full object-cover"
+            fallback={<Image src="/pets/edit-cat.svg" alt="" width={150} height={132} />}
+          />
         </div>
 
         <div className="min-w-0 flex-1">

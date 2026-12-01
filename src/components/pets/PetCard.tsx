@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PhotoImg } from '@/components/ui/PhotoImg';
 import { ageInYears, SEX_LABEL, SPECIES_LABEL } from '@/lib/formatters';
 import type { Pet } from '@/types/pet';
 
@@ -27,18 +28,16 @@ export function PetCard({ pet }: { pet: Pet }) {
           aria-hidden="true"
           className="block h-full w-full"
         >
-          {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={photo}
-              alt={pet.name}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-navy-300">
-              <PawIcon />
-            </div>
-          )}
+          <PhotoImg
+            src={photo}
+            alt={pet.name}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            fallback={
+              <div className="flex h-full w-full items-center justify-center text-navy-300">
+                <PawIcon />
+              </div>
+            }
+          />
         </Link>
 
         {/* Accesos directos sobre la foto: peso y álbum. */}

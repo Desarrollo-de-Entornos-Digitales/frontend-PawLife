@@ -10,6 +10,7 @@ import { AlbumBook, type OptimisticUpload } from '@/components/pets/AlbumBook';
 import { Alert, Button, Skeleton } from '@/components/ui';
 import { usePet } from '@/hooks/usePet';
 import { usePhotos } from '@/hooks/usePhotos';
+import { ACCEPTED_PHOTO_TYPES } from '@/lib/media';
 import { ApiError } from '@/lib/api';
 import { photosService } from '@/services/photos.service';
 import { useNotificationsStore } from '@/store/notifications.store';
@@ -117,8 +118,9 @@ export default function PetAlbumPage() {
     event.target.value = '';
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      setUploadError('Solo se permiten archivos de imagen.');
+    // Solo los formatos que el backend acepta (p. ej. HEIC se rechaza).
+    if (!ACCEPTED_PHOTO_TYPES.includes(file.type)) {
+      setUploadError('Usa una imagen JPG, PNG, WEBP o GIF.');
       return;
     }
     if (file.size > MAX_PHOTO_BYTES) {
@@ -201,7 +203,7 @@ export default function PetAlbumPage() {
         <span>+ Agregar foto</span>
         <input
           type="file"
-          accept="image/*"
+          accept={ACCEPTED_PHOTO_TYPES.join(',')}
           disabled={Boolean(optimisticUpload)}
           onChange={handleFileChange}
           className="sr-only"

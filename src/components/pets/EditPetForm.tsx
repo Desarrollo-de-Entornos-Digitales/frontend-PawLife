@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Alert, Button, InputSelect, InputText } from '@/components/ui';
+import { PhotoImg } from '@/components/ui/PhotoImg';
+import { ACCEPTED_PHOTO_TYPES } from '@/lib/media';
 import type { Pet, PetSex, PetSpecies, UpdatePetInput } from '@/types/pet';
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
@@ -70,8 +72,8 @@ export function EditPetForm({
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      setPhotoError('El archivo debe ser una imagen.');
+    if (!ACCEPTED_PHOTO_TYPES.includes(file.type)) {
+      setPhotoError('Usa una imagen JPG, PNG, WEBP o GIF.');
       return;
     }
     if (file.size > MAX_PHOTO_BYTES) {
@@ -160,29 +162,27 @@ export function EditPetForm({
       <div className="grid gap-6 md:grid-cols-[180px_1fr] md:gap-8">
         <div className="flex flex-col items-center gap-3">
           <div className="aspect-square w-full max-w-[180px] overflow-hidden rounded-xl bg-gold-100">
-            {currentPhoto ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={currentPhoto}
-                alt={pet.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <Image
-                src="/pets/edit-cat.svg"
-                alt={`Foto predeterminada de ${pet.name}`}
-                width={180}
-                height={180}
-                className="h-full w-full object-contain"
-              />
-            )}
+            <PhotoImg
+              src={currentPhoto}
+              alt={pet.name}
+              className="h-full w-full object-cover"
+              fallback={
+                <Image
+                  src="/pets/edit-cat.svg"
+                  alt={`Foto predeterminada de ${pet.name}`}
+                  width={180}
+                  height={180}
+                  className="h-full w-full object-contain"
+                />
+              }
+            />
           </div>
 
           <label className="inline-flex cursor-pointer items-center justify-center rounded-full border border-cream-300 bg-cream-100 px-4 py-1.5 text-sm font-medium text-navy-900 transition-colors hover:bg-cream-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gold-500">
             <span>Cambiar foto</span>
             <input
               type="file"
-              accept="image/*"
+              accept={ACCEPTED_PHOTO_TYPES.join(',')}
               onChange={handlePhotoChange}
               className="sr-only"
             />

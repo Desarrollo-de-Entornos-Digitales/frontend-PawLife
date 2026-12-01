@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { formatDate } from '@/lib/formatters';
+import { PhotoImg } from '@/components/ui/PhotoImg';
 import type { Photo } from '@/types/pet';
 
 export interface OptimisticUpload {
@@ -202,11 +203,15 @@ function PolaroidCard({
       }`}
     >
       <div className="aspect-[4/3] w-full overflow-hidden rounded-sm bg-navy-50">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <PhotoImg
           src={photo.url}
           alt={photo.description ?? `Foto de ${petName}`}
           className="h-full w-full object-cover"
+          fallback={
+            <p className="flex h-full items-center justify-center px-3 text-center text-xs text-navy-500">
+              Foto no disponible
+            </p>
+          }
         />
       </div>
       <figcaption className="flex items-start justify-between gap-2 px-1">

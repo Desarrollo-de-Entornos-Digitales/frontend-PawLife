@@ -1,19 +1,17 @@
-
 import { api } from '@/lib/api';
-import type { Vaccine } from '@/types/vaccine';
+import type { CreateVaccineInput, Vaccine } from '@/types/vaccine';
 
-export interface CreateVaccineInput {
-  name: string;
-  petId: number;
-  applicationDate: string;
-  nextDoseDate?: string;
-  appointmentId?: number;
-}
-
+/**
+ * Vacunas.
+ *
+ * El backend solo guarda nombre, mascota, fecha de aplicación, próxima dosis y
+ * la cita asociada. No hay lote ni veterinario propios: por eso el formulario
+ * no los pide (no se inventan datos que el backend no puede guardar).
+ */
 export const vaccinesService = {
-  listByPet: (petId: number) =>
-    api.get<Vaccine[]>('/vaccines', { query: { petId } }),
+  /** GET /vaccines?petId=… */
+  listByPet: (petId: number) => api.get<Vaccine[]>('/vaccines', { query: { petId } }),
 
-  create: (input: CreateVaccineInput) =>
-    api.post<Vaccine>('/vaccines', input),
+  /** POST /vaccines. Solo el veterinario tiene el permiso CREATE_VACCINE. */
+  create: (input: CreateVaccineInput) => api.post<Vaccine>('/vaccines', input),
 };

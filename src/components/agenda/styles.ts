@@ -18,7 +18,13 @@ export const buttons = {
   outline: `${buttonBase} border-[1.5px] border-navy-300 text-navy-900 hover:bg-navy-50`,
   text: `${buttonBase} text-navy-900 hover:bg-navy-50`,
   danger: `${buttonBase} text-red-600 hover:bg-red-100`,
+  /** «+ Agregar…», «+ Registrar…»: la acción dorada de los encabezados. */
+  gold: `${buttonBase} bg-gold-500 text-navy-900 hover:bg-gold-300 dark:bg-cream-100 dark:hover:bg-cream-200`,
 };
+
+/** Panel de vidrio del Figma (943 px de ancho). En móvil no hay panel. */
+export const glassPanel =
+  'md:rounded-[9px] md:border md:border-white/40 md:bg-white/10 md:backdrop-blur-2xl md:dark:border-navy-300';
 
 export const chip = {
   base: `${pressable} border-[1.5px] px-4 py-[9px] text-sm leading-[22px]`,

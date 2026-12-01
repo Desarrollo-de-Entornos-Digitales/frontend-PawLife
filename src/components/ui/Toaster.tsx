@@ -6,6 +6,7 @@ import {
   type Notification,
 } from '@/store/notifications.store';
 
+// En Tailwind 4 `translate-y-*` cambia la propiedad `translate`: es la que se anima.
 function Toast({ notification }: { notification: Notification }) {
   const [visible, setVisible] = useState(false);
 
@@ -25,7 +26,7 @@ function Toast({ notification }: { notification: Notification }) {
     <div
       className={`
         rounded-lg px-4 py-3 text-sm font-semibold shadow-card
-        transition-[transform,opacity] duration-300 ease-[var(--ease-out-strong)]
+        transition-[translate,opacity] duration-300 ease-out-strong
         ${visible ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'}
         ${isError ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}
       `}

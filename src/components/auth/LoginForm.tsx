@@ -32,7 +32,8 @@ export function LoginForm() {
         title="Inicia sesión"
         subtitle={role === 'owner' ? 'Ingresa para cuidar a tus mascotas' : 'Ingresa para atender a tus pacientes'}
     >
-        <form onSubmit={onSubmit} className="space-y-4">
+        {/* noValidate: los errores los muestra la app en español, no el aviso nativo del navegador. */}
+        <form onSubmit={onSubmit} noValidate className="space-y-4">
         {error && <Alert tone="error">{error}</Alert>}
 
         <RoleSelector

@@ -10,6 +10,10 @@ const LOCALE = 'es-CO';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
+// es-CO escribe «14 de may de 2026»: el mes se pide solo para armar la fecha
+// sin los «de», como aparece en el Figma.
+const shortMonth = (date: Date) => date.toLocaleDateString(LOCALE, { month: 'short' }).replace('.', '');
+
 /** 'AAAA-MM-DD' de una fecha, en hora local. */
 export function toDay(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -33,15 +37,29 @@ export function addDays(day: string, amount: number): string {
   return toDay(date);
 }
 
-/** '2026-05-14' → '14 may 2026'. Devuelve '—' si no hay fecha. */
+/** '2026-05-14' → '14 may 2026', como en el Figma. Devuelve '—' si no hay fecha. */
 export function formatDay(day: string | null | undefined): string {
   if (!day) return '—';
   const date = parseDay(day);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${date.getDate()} ${shortMonth(date)} ${date.getFullYear()}`;
 }
 
-/** '2026-05-14' → '14 may'. Para los ejes de la gráfica. */
+/** '2026-05-14' → '14 de mayo de 2026'. */
+export function formatDayLong(day: string | null | undefined): string {
+  if (!day) return '—';
+  const date = parseDay(day);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** Días de calendario entre dos 'AAAA-MM-DD' (positivo si `to` es posterior). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / 86_400_000);
+}
+
+/** '2026-05-14' → '14 may'. Para rangos y ejes de la gráfica. */
 export function formatDayShort(day: string): string {
-  return parseDay(day).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+  const date = parseDay(day);
+  return `${date.getDate()} ${shortMonth(date)}`;
 }

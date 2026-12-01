@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { glassPanel } from '@/components/agenda/styles';
 import { Backdrop } from '@/components/layout/Backdrop';
 
 /**
@@ -11,11 +12,11 @@ import { Backdrop } from '@/components/layout/Backdrop';
  */
 export default function HomePage() {
   return (
-    <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-10">
+    <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-cream-100 px-4 py-10 dark:bg-navy-900 md:py-14">
       <Backdrop />
 
       {/* Panel translúcido, igual que en login y registro. */}
-      <div className="relative z-10 flex w-full max-w-[940px] items-center justify-center rounded-xl border border-white/60 bg-white/30 px-4 py-14 backdrop-blur-[2px] sm:py-16">
+      <div className={`relative z-10 flex w-full max-w-[943px] items-center justify-center md:min-h-[630px] md:px-4 ${glassPanel}`}>
         <div className="w-full max-w-[420px] rounded-xl border border-navy-100 bg-white px-6 pb-8 pt-9 text-center shadow-card">
           <h1>
             <Image

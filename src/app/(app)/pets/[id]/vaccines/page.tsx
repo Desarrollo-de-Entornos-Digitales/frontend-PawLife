@@ -6,7 +6,7 @@ import { AgendaCanvas, AgendaSection } from '@/components/agenda/AgendaScreen';
 import { FilterChips } from '@/components/agenda/FilterChips';
 import { ListSkeleton } from '@/components/agenda/ListSkeleton';
 import { StateMessage } from '@/components/agenda/StateMessage';
-import { buttons, surface } from '@/components/agenda/styles';
+import { buttons, pageText } from '@/components/agenda/styles';
 import { BackLink } from '@/components/layout/BackLink';
 import { Pagination } from '@/components/ui';
 import { VaccineForm } from '@/components/vaccines/VaccineForm';
@@ -28,7 +28,7 @@ const FILTERS: readonly { value: StatusFilter; label: string }[] = [
 ];
 
 // El backend no pagina /vaccines, así que se pagina aquí.
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 6;
 
 /** Vacunas de una mascota. El veterinario registra; el dueño solo consulta. */
 export default function PetVaccinesPage() {
@@ -94,21 +94,20 @@ export default function PetVaccinesPage() {
   const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const registerButton = canCreate && !error && (
-    <button type="button" className={buttons.primaryOnPage} onClick={() => { setNotice(null); setCreating(true); }}>
-      Registrar vacuna
+    <button type="button" className={buttons.gold} onClick={() => { setNotice(null); setCreating(true); }}>
+      + Registrar vacuna
     </button>
   );
 
   return (
     <AgendaCanvas>
-      <BackLink href={`/pets/${petId}`}>Volver al detalle de {petName}</BackLink>
-
       <AgendaSection
+        back={<BackLink href={`/pets/${petId}`}>Volver al detalle de {petName}</BackLink>}
         title={`Vacunas de ${petName}`}
         subtitle={
-          canCreate
-            ? 'Registra cada dosis para que el dueño no pierda el rastro.'
-            : 'El historial de vacunación y lo que viene.'
+          loading
+            ? 'Cargando…'
+            : `${vaccines.length} ${vaccines.length === 1 ? 'vacuna registrada' : 'vacunas registradas'}`
         }
         notice={notice}
         action={registerButton}
@@ -141,6 +140,7 @@ export default function PetVaccinesPage() {
                 upToDate={summary.upToDate}
                 overdue={summary.overdue}
                 next={summary.next}
+                oldestOverdue={summary.oldestOverdue}
               />
             )}
 
@@ -157,11 +157,11 @@ export default function PetVaccinesPage() {
             {loading ? (
               <ListSkeleton label="Cargando las vacunas" />
             ) : (
-              <div className={`flex flex-col gap-3 p-3 md:p-6 ${surface}`}>
+              <>
                 {visible.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-navy-500">No hay vacunas con este estado.</p>
+                  <p className={`py-6 text-center text-sm ${pageText.secondary}`}>No hay vacunas con este estado.</p>
                 ) : (
-                  <ul className="flex flex-col gap-3">
+                  <ul className="flex flex-col gap-2.5">
                     {visible.map((vaccine) => (
                       <VaccineRow key={vaccine.id} vaccine={vaccine} status={vaccineStatus(vaccine)} />
                     ))}
@@ -177,7 +177,7 @@ export default function PetVaccinesPage() {
                     onPageChange={setPage}
                   />
                 </div>
-              </div>
+              </>
             )}
           </>
         )}

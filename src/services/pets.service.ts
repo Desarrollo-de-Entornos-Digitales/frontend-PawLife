@@ -103,7 +103,12 @@ export const petsService = {
         `/weight-records/pet/${petId}`,
       );
       if (!Array.isArray(res) || res.length === 0) return null;
-      const latest = res[res.length - 1];
+      // El backend ordena del más nuevo al más viejo; se busca por fecha para
+      // no depender de ese orden.
+      const latest = res.reduce((best, item) => {
+        const newer = (item.measurementDate ?? '').localeCompare(best.measurementDate ?? '');
+        return newer > 0 || (newer === 0 && (item.id ?? 0) > (best.id ?? 0)) ? item : best;
+      });
       const numeric = Number(latest?.weightKg);
       return Number.isFinite(numeric) ? numeric : null;
     } catch {

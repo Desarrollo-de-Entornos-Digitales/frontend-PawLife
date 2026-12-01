@@ -1,4 +1,4 @@
-import { badge, rowBox } from '@/components/agenda/styles';
+import { badge } from '@/components/agenda/styles';
 import { formatDay } from '@/lib/day';
 import { formatDelta, formatKg, type WeightEntry } from './weight-display';
 
@@ -8,9 +8,9 @@ export function WeightRow({ entry }: { entry: WeightEntry }) {
   const rounded = delta === null ? null : Math.round(delta * 100) / 100;
 
   return (
-    <li className={`${rowBox} flex items-center gap-4`}>
+    <li className="flex min-h-[70px] items-center gap-4 rounded-lg bg-white px-4 py-3.5 text-navy-900 shadow-card">
       <div className="flex min-w-0 flex-1 flex-col">
-        <h3 className="text-base font-medium leading-6">{formatDay(record.measurementDate)}</h3>
+        <h3 className="text-sm font-medium leading-5">{formatDay(record.measurementDate)}</h3>
         {rounded === null && <p className="text-sm leading-[22px] text-navy-500">Primer registro</p>}
       </div>
 

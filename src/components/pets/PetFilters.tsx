@@ -1,17 +1,18 @@
-
 'use client';
 
-import type { PetSex, PetSpecies } from '@/types/pet';
+import type { PetSpecies } from '@/types/pet';
 
 interface PetFiltersProps {
   name: string;
   species: PetSpecies | '';
-  sex: PetSex | '';
   onNameChange: (value: string) => void;
   onSpeciesChange: (value: PetSpecies | '') => void;
-  onSexChange: (value: PetSex | '') => void;
 }
 
+/**
+ * Filtros del feed, como en el Figma: un buscador por nombre y una fila de
+ * chips de especie. El prototipo no tiene filtro de sexo, por eso no está.
+ */
 const SPECIES: { value: PetSpecies | ''; label: string }[] = [
   { value: '', label: 'Todas' },
   { value: 'dog', label: 'Perros' },
@@ -21,31 +22,9 @@ const SPECIES: { value: PetSpecies | ''; label: string }[] = [
   { value: 'other', label: 'Otros' },
 ];
 
-const SEXES: { value: PetSex | ''; label: string }[] = [
-  { value: '', label: 'Todos' },
-  { value: 'male', label: 'Machos' },
-  { value: 'female', label: 'Hembras' },
-];
-
-const CHIP_BASE =
-  'shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors';
-
-const CHIP_ACTIVE =
-  'bg-navy-900 text-cream-100 dark:bg-white dark:text-navy-900';
-
-const CHIP_INACTIVE =
-  'border border-navy-100 bg-white text-navy-900 hover:border-navy-300 dark:border-navy-300 dark:bg-navy-900 dark:text-cream-100 dark:hover:bg-navy-700';
-
-export function PetFilters({
-  name,
-  species,
-  sex,
-  onNameChange,
-  onSpeciesChange,
-  onSexChange,
-}: PetFiltersProps) {
+export function PetFilters({ name, species, onNameChange, onSpeciesChange }: PetFiltersProps) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
       <div className="relative lg:w-[320px] lg:shrink-0">
         <SearchIcon />
         <input
@@ -54,71 +33,39 @@ export function PetFilters({
           onChange={(event) => onNameChange(event.target.value)}
           placeholder="Buscar por nombre..."
           aria-label="Buscar por nombre"
-          className="w-full rounded-full border border-navy-300 bg-white py-3 pl-11 pr-4 text-sm text-navy-900 outline-none placeholder:text-navy-300 focus:border-gold-500 focus:ring-2 focus:ring-gold-100 dark:bg-navy-50 dark:text-navy-900 dark:placeholder:text-navy-500"
+          className="w-full rounded-full border border-navy-300 bg-white py-3 pl-11 pr-4 text-sm text-navy-900 outline-none placeholder:text-navy-300 focus:border-gold-500 focus:ring-2 focus:ring-gold-100 dark:border-navy-300 dark:bg-navy-50 dark:text-navy-900 dark:placeholder:text-navy-500"
         />
       </div>
 
-      <div className="space-y-2">
-        <span className="text-sm font-medium text-navy-700 dark:text-cream-100">
-          Especie
-        </span>
-        <div
-          role="group"
-          aria-label="Filtrar por especie"
-          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
-        >
-          {SPECIES.map(({ value, label }) => {
-            const active = species === value;
-
-            return (
-              <button
-                key={label}
-                type="button"
-                onClick={() => onSpeciesChange(value)}
-                aria-pressed={active}
-                className={`${CHIP_BASE} ${
-                  active ? CHIP_ACTIVE : CHIP_INACTIVE
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <span className="text-sm font-medium text-navy-700 dark:text-cream-100">
-          Sexo
-        </span>
-        <div
-          role="group"
-          aria-label="Filtrar por sexo"
-          className="flex gap-2"
-        >
-          {SEXES.map(({ value, label }) => {
-            const active = sex === value;
-
-            return (
-              <button
-                key={label}
-                type="button"
-                onClick={() => onSexChange(value)}
-                aria-pressed={active}
-                className={`${CHIP_BASE} ${
-                  active ? CHIP_ACTIVE : CHIP_INACTIVE
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+      <div
+        role="group"
+        aria-label="Filtrar por especie"
+        className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:mx-0 lg:px-0 lg:pb-0"
+      >
+        {SPECIES.map(({ value, label }) => {
+          const active = species === value;
+          return (
+            <button
+              key={label}
+              type="button"
+              onClick={() => onSpeciesChange(value)}
+              aria-pressed={active}
+              className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-[transform,background-color,color] duration-150 active:scale-[0.97] ${
+                active
+                  ? 'bg-navy-900 text-cream-100 dark:bg-white dark:text-navy-900'
+                  : 'border border-navy-100 bg-white text-navy-900 hover:border-navy-300 dark:border-navy-300 dark:bg-navy-900 dark:text-cream-100 dark:hover:bg-navy-700'
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
 }
 
+/** Lupa del buscador. */
 function SearchIcon() {
   return (
     <svg

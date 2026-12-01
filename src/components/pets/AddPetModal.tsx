@@ -149,7 +149,8 @@ export function AddPetModal({
 
   return (
     <Modal open={open} title="Agregar mascota" onClose={close}>
-      <form onSubmit={onSubmit} className="space-y-4 text-navy-900">
+      {/* noValidate: los errores los muestra la app en español, no el aviso nativo del navegador. */}
+      <form onSubmit={onSubmit} noValidate className="space-y-4 text-navy-900">
         {error && <Alert tone="error">{error}</Alert>}
 
         {isVet && ownersState.loaded && !ownersState.forbidden && (

@@ -1,18 +1,18 @@
+import { glassPanel } from '@/components/agenda/styles';
 import { Backdrop } from '@/components/layout/Backdrop';
 
 /**
  * Layout de las pantallas públicas (login y registro).
  *
- * Reproduce el fondo del Figma: el resplandor dorado, el panel translúcido
- * y las ilustraciones decorativas. La tarjeta va centrada encima.
+ * Reproduce el fondo del Figma: la decoración y el panel de vidrio de
+ * 943 x 630 con la tarjeta centrada encima.
  */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-10">
+    <main className="relative flex flex-1 items-center justify-center overflow-hidden bg-cream-100 px-4 py-10 dark:bg-navy-900 md:py-14">
       <Backdrop />
 
-      {/* Panel translúcido: en el Figma mide 940 x 630 y la tarjeta va encima. */}
-      <div className="relative z-10 flex w-full max-w-[940px] items-center justify-center rounded-xl border border-white/60 bg-white/30 px-4 py-14 backdrop-blur-[2px] sm:py-16">
+      <div className={`relative z-10 flex w-full max-w-[943px] items-center justify-center md:min-h-[630px] md:px-4 md:py-4 ${glassPanel}`}>
         {children}
       </div>
     </main>

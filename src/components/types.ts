@@ -23,6 +23,8 @@ export interface ButtonProps {
   type?: 'button' | 'submit';
   loading?: boolean; // estado de carga: muestra spinner y deshabilita
   disabled?: boolean;
+  /** Ocupa todo el ancho disponible, como los botones de los formularios. */
+  fullWidth?: boolean;
   onClick?: () => void;
 }
 
@@ -73,6 +75,23 @@ export interface InputTextProps {
   onChange: (value: string) => void;
   placeholder?: string;
   error?: string; // mensaje de validación debajo del campo
+  /** Texto de ayuda permanente debajo del campo (p. ej. "Mínimo 6 caracteres"). */
+  hint?: string;
+  /** Tipo del input nativo. Por defecto `text`. */
+  type?: 'text' | 'email' | 'tel' | 'date';
+  required?: boolean;
+}
+
+export interface InputSelectProps {
+  label: string;
+  name: string;
+  value: string;
+  onChange: (value: string) => void;
+  /** Opciones del desplegable, en el orden en que se muestran. */
+  options: { value: string; label: string }[];
+  /** Texto de la opción vacía inicial. */
+  placeholder?: string;
+  error?: string;
   required?: boolean;
 }
 
@@ -91,6 +110,9 @@ export interface AlertProps {
 
 export interface PaginationProps {
   page: number;
+  /** Total de registros y tamaño de página, para el texto «Mostrando X–Y de Z». */
+  total?: number;
+  limit?: number;
   totalPages: number;
   onPageChange: (page: number) => void;
 }

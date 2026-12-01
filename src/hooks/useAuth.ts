@@ -1,108 +1,86 @@
-
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authService } from '@/services/auth.service';
 import { ApiError } from '@/lib/api';
-import {
-    clearSession,
-    getUser,
-    isAuthenticated,
-    setSession,
-} from '@/lib/session';
-import type { LoginInput, RegisterInput, User } from '@/types/auth';
+import { useSessionStore } from '@/store/session.store';
+import type { LoginInput, RegisterInput, RoleName } from '@/types/auth';
+
+/** Aviso cuando la cuenta es de un rol distinto al que se eligió. */
+const WRONG_ROLE: Record<RoleName, string> = {
+    owner: 'Esta cuenta es de dueño de mascota. Elige «Dueño» para entrar.',
+    veterinarian: 'Esta cuenta es de veterinario. Elige «Veterinario» para entrar.',
+};
 
 export function useAuth() {
     const router = useRouter();
 
-    const [user, setUser] = useState<User | null>(null);
-    const [loading, setLoading] = useState(true);
+    const user = useSessionStore((s) => s.user);
+    const hasHydrated = useSessionStore((s) => s.hasHydrated);
+
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-    let active = true;
-
-    const initializeSession = () => {
-        const currentUser = isAuthenticated() ? getUser() : null;
-
-        if (active) {
-        setUser(currentUser);
-        setLoading(false);
-        }
-    };
-
-    initializeSession();
-
-    return () => {
-        active = false;
-    };
-    }, []);
-
     const login = useCallback(
-    async (input: LoginInput): Promise<boolean> => {
-        setSubmitting(true);
-        setError(null);
+        async (input: LoginInput, expectedRole?: RoleName): Promise<boolean> => {
+            setSubmitting(true);
+            setError(null);
 
-        try {
-        const auth = await authService.login(input);
-        setSession(auth);
-        setUser(auth.user);
-        router.replace('/feed');
-        return true;
-        } catch (err) {
-        setError(
-            err instanceof ApiError
-            ? err.message
-            : 'No se pudo iniciar sesión.'
-        );
-        return false;
-        } finally {
-        setSubmitting(false);
-        }
-    },
-    [router]
+            try {
+                const auth = await authService.login(input);
+
+                // El rol lo define la cuenta. Si no coincide con el elegido, no se
+                // guarda la sesión. Otros roles (admin) entran con cualquiera.
+                const role = auth.user.role.name.toLowerCase();
+                if (expectedRole && (role === 'owner' || role === 'veterinarian') && role !== expectedRole) {
+                    setError(WRONG_ROLE[role]);
+                    return false;
+                }
+
+                useSessionStore.getState().setSession(auth.access_token, auth.user);
+                router.replace('/feed');
+                return true;
+            } catch (err) {
+                setError(
+                    err instanceof ApiError ? err.message : 'No se pudo iniciar sesión.'
+                );
+                return false;
+            } finally {
+                setSubmitting(false);
+            }
+        },
+        [router]
     );
 
     const register = useCallback(
-    async (input: RegisterInput): Promise<boolean> => {
-        setSubmitting(true);
-        setError(null);
+        async (input: RegisterInput): Promise<boolean> => {
+            setSubmitting(true);
+            setError(null);
 
-        try {
-        const auth = await authService.register(input);
-        setSession(auth);
-        setUser(auth.user);
-        router.replace('/feed');
-        return true;
-        } catch (err) {
-        setError(
-            err instanceof ApiError
-            ? err.message
-            : 'No se pudo crear la cuenta.'
-        );
-        return false;
-        } finally {
-        setSubmitting(false);
-        }
-    },
-    [router]
+            try {
+                const auth = await authService.register(input);
+                useSessionStore.getState().setSession(auth.access_token, auth.user);
+                router.replace('/feed');
+                return true;
+            } catch (err) {
+                setError(
+                    err instanceof ApiError ? err.message : 'No se pudo crear la cuenta.'
+                );
+                return false;
+            } finally {
+                setSubmitting(false);
+            }
+        },
+        [router]
     );
 
+    const clearError = useCallback(() => setError(null), []);
+
     const logout = useCallback(() => {
-    clearSession();
-    setUser(null);
-    router.replace('/login');
+        useSessionStore.getState().clearSession();
+        router.replace('/login');
     }, [router]);
 
-    return {
-    user,
-    loading,
-    submitting,
-    error,
-    login,
-    register,
-    logout,
-    };
+    return { user, loading: !hasHydrated, submitting, error, clearError, login, register, logout };
 }

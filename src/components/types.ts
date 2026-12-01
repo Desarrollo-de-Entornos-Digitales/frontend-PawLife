@@ -115,6 +115,8 @@ export interface PaginationProps {
   limit?: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  /** Dentro de una tarjeta blanca: se ve igual en modo claro y oscuro. */
+  onCard?: boolean;
 }
 
 export interface EmptyStateProps {

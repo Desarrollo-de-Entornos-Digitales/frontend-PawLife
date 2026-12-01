@@ -24,7 +24,7 @@ export function ConfirmDialog({
   return (
     <Dialog title={title} onClose={onKeep}>
       <p className="text-base leading-[26px] text-navy-500">{message}</p>
-      <div className="flex flex-wrap items-center justify-end gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-3 *:px-4! md:*:px-6!">
         <button type="button" className={buttons.text} onClick={onKeep} disabled={busy}>
           {keepLabel}
         </button>

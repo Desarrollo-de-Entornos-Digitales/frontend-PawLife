@@ -1,22 +1,26 @@
-import { Badge } from '@/components/ui';
-import { formatDate } from '@/lib/formatters';
+import { badge } from '@/components/agenda/styles';
+import { DetailRow } from '@/components/pets/DetailSection';
+import { formatDayLong } from '@/lib/day';
 import type { Vaccine } from '@/types/vaccine';
- 
-/** Una vacuna de la lista. Marca si la próxima dosis ya está vencida. */
+import { vaccineStatus, type VaccineStatus } from './vaccine-display';
+
+// En el resumen del detalle el Figma habla de «Completada» y «Programada».
+const SUMMARY: Record<VaccineStatus, { label: string; tone: string }> = {
+  applied: { label: 'Completada', tone: badge.success },
+  upcoming: { label: 'Próxima', tone: badge.warning },
+  overdue: { label: 'Vencida', tone: badge.danger },
+  pending: { label: 'Programada', tone: badge.warning },
+};
+
+/** Una vacuna en el detalle de la mascota. */
 export function VaccineItem({ vaccine }: { vaccine: Vaccine }) {
-  const overdue = vaccine.nextDoseDate !== null && new Date(vaccine.nextDoseDate) < new Date();
- 
+  const { label, tone } = SUMMARY[vaccineStatus(vaccine)];
+
   return (
-    <li className="flex items-start justify-between gap-3 border-b border-navy-50 py-2 last:border-0">
-      <div>
-        <p className="text-sm font-medium text-navy-900">{vaccine.name}</p>
-        <p className="text-xs text-navy-500">Aplicada: {formatDate(vaccine.applicationDate)}</p>
-      </div>
-      {vaccine.nextDoseDate && (
-        <Badge tone={overdue ? 'danger' : 'success'}>
-          {overdue ? 'Vencida' : `Próxima: ${formatDate(vaccine.nextDoseDate)}`}
-        </Badge>
-      )}
-    </li>
+    <DetailRow
+      title={vaccine.name}
+      subtitle={formatDayLong(vaccine.applicationDate)}
+      badge={<span className={`${badge.base} ${tone}`}>{label}</span>}
+    />
   );
 }

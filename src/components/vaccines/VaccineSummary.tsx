@@ -1,5 +1,5 @@
 import { StatCard } from '@/components/ui';
-import { formatDay } from '@/lib/day';
+import { daysBetween, formatDay, today } from '@/lib/day';
 import type { Vaccine } from '@/types/vaccine';
 
 const SVG = {
@@ -36,12 +36,18 @@ export function VaccineSummary({
   upToDate,
   overdue,
   next,
+  oldestOverdue,
 }: {
   total: number;
   upToDate: number;
   overdue: number;
   next: Vaccine | null;
+  oldestOverdue: Vaccine | null;
 }) {
+  const percent = total === 0 ? 0 : Math.round((upToDate / total) * 100);
+  const days = next?.nextDoseDate ? daysBetween(today(), next.nextDoseDate) : null;
+  const inDays = days === 0 ? 'hoy' : days === 1 ? 'mañana' : `en ${days} días`;
+
   return (
     <div className="grid gap-3 md:grid-cols-3 md:gap-4">
       <StatCard
@@ -49,21 +55,23 @@ export function VaccineSummary({
         tone="green"
         label="Vacunas al día"
         value={`${upToDate} de ${total}`}
-        caption={total === 0 ? 'Aún sin vacunas' : 'Aplicadas o con dosis vigente'}
+        caption={total === 0 ? 'Aún sin vacunas' : `${percent} % del esquema completo`}
       />
       <StatCard
         icon={ClockIcon}
         tone="gold"
         label="Próxima dosis"
         value={next ? formatDay(next.nextDoseDate) : 'Sin programar'}
-        caption={next ? next.name : 'No hay dosis por venir'}
+        caption={next ? `${next.name} · ${inDays}` : 'No hay dosis por venir'}
       />
       <StatCard
         icon={AlertIcon}
         tone="red"
         label="Vencidas"
         value={String(overdue)}
-        caption={overdue > 0 ? 'Agenda el refuerzo' : 'Ninguna vencida'}
+        caption={
+          oldestOverdue ? `${oldestOverdue.name} · desde el ${formatDay(oldestOverdue.nextDoseDate)}` : 'Ninguna vencida'
+        }
       />
     </div>
   );
